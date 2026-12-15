@@ -228,15 +228,71 @@
 .board_list_typeB.news .list .category { width: 12%; }
 .board_list_typeB.news .list .title { width: 53%; }
 
+/* 학술대회 기본 정보 */
+.symposium-info {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 12px 24px;
+	padding: 24px clamp(10px, 3vw, 30px);
+	border-bottom: 1px solid #ddd;
+	font-size: 15px;
+	line-height: 1.6;
+	overflow-wrap: anywhere;
+}
+.symposium-info dt { color: #325cb2; font-weight: 500; }
+.symposium-info dd { margin: 0; color: #222; }
+
+/* 학술대회 사전등록 */
+.registration-banner,
+.registration-notice {
+	box-sizing: border-box;
+	width: 90%;
+	max-width: 1300px;
+	margin: 44px auto 0;
+	padding: 28px 32px;
+	background: #f2f6fc;
+	border-left: 4px solid #325cb2;
+	color: #34445c;
+	font-size: 15px;
+	line-height: 1.6;
+	word-break: keep-all;
+	overflow-wrap: anywhere;
+}
+.registration-banner { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+.registration-banner h2, .registration-notice h3, .registration-event {
+	margin-bottom: 6px;
+	font-size: 22px;
+	font-weight: 500;
+	color: #183466;
+}
+.registration-banner h2 a:hover, .registration-banner h2 a:focus { text-decoration: underline; }
+.registration-event { text-align: center; padding: 24px 16px 0; }
+.registration-action { text-align: right; flex-shrink: 0; max-width: 55%; }
+.registration-period { font-size: 14px; color: #425373; line-height: 1.6; margin-bottom: 10px; }
+.registration-period strong { margin-left: 5px; font-weight: 500; white-space: nowrap; }
+.registration-status { display: inline-block; color: #596574; font-weight: 400; line-height: 1.5; }
+.registration-status.upcoming { color: #2455a3; }
+.registration-status time { display: block; font-size: 12px; }
+.registration-notice { margin-bottom: 60px; text-align: center; }
+.board_view.symposium .registration-status { font-size: 15px; margin: 0 10px 12px; }
+.registration-banner + .board_list_typeB.symposium { margin-top: 28px; }
+@media (max-width: 900px) {
+	.registration-banner, .registration-notice { width: auto; margin: 24px 20px; padding: 18px; font-size: 14px; }
+	.registration-banner { display: block; }
+	.registration-banner h2, .registration-notice h3, .registration-event { font-size: 18px; }
+	.registration-action { text-align: left; margin-top: 12px; max-width: none; }
+	.registration-period { font-size: 13px; }
+}
+
 /* 심포지엄 목록 */
-.board_list_typeB.symposium { margin-top: 60px; }
+.board_list_typeB.symposium { margin-top: 60px; min-width: 0; }
 .board_list_typeB.symposium .list .num { width: 10% }
 .board_list_typeB.symposium .list .title { width: 40%; }
 .board_list_typeB.symposium .list .period { width: 20%; }
 .board_list_typeB.symposium .list .place { width: 15%; }
 .board_list_typeB.symposium .list .apply { width: 15%; }
 
-.board_view.symposium { margin-top: 60px; }
+.board_view.symposium { margin-top: 60px; min-width: 0; }
 
 
 
@@ -290,6 +346,29 @@
 	
 	
 	
+	.board_list_typeB.symposium .list > li.head { display: none; }
+	.board_list_typeB.symposium .list > li:not(.head):not(.noItem) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 94px;
+		gap: 4px 10px;
+		padding: 16px 0;
+	}
+	.board_list_typeB.symposium .list > li > div.num { display: none; }
+	.board_list_typeB.symposium .list > li > div:not(.num) {
+		width: auto;
+		grid-column: 1;
+		text-align: left;
+		line-height: 1.5;
+		overflow-wrap: anywhere;
+	}
+	.board_list_typeB.symposium .list > li > div.apply {
+		grid-column: 2;
+		grid-row: 1 / 4;
+		align-self: center;
+		text-align: center;
+	}
+	.board_list_typeB.symposium .list .apply a { margin-left: 0; padding: 7px; }
+
 	.board_list .page a.num { font-size: 12px; }
 	.board_list .page a.bt { width: 24px; height: 24px; }
 	.board_list .page a.first { background-position: 7px -42px; }

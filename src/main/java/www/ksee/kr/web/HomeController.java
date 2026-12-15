@@ -126,7 +126,6 @@ public class HomeController extends KseeController {
 		}
 		mv.addObject("sympList", listOfSympList);
 		mv.addObject("paging", board);
-		mv.addObject("today", LocalDate.now().toString());
 		mv.addObject("locale", locale);
 		
 		mv.setViewName("/home");

@@ -9,9 +9,9 @@
 <c:import url="/inc/head"></c:import>
 <script type="text/javascript">
 function applySearch(){
-	var url = $("form").attr("action");
-	var param = $("form").serialize();
-	
+	var url = $("#searchApplyForm").attr("action");
+	var param = $("#searchApplyForm").serialize();
+
 	if($("input[name='username']").val().length == 0) {
 		alert(jQuery.i18n.prop("symposium.search.empty.name"));
 	} else if($("input[name='telephone']").val().length == 0) {
@@ -26,10 +26,10 @@ function applySearch(){
 			$(".apply_search_result").each(function(){
 				$(this).hide();
 			});
-			
+
 			if(json.result > 0){
 				$(".applyId").val(json.applyId);
-				
+
 				if(json.status == 1){
 					$(".apply_search_result.apply").show();
 				}else if(json.status == 2){
@@ -48,8 +48,8 @@ function showView(){
 function deleteApply(){
 	if(confirm(jQuery.i18n.prop("symposium.to_cancel"))){
 		var url = $("input[name='deleteUrl']").val();
-		var param = "id="+$(".applyId").val();
-		
+		var param = "id="+$(".applyId").val()+"&applyCsrf="+encodeURIComponent($("[name=applyCsrf]").val());
+
 		$.ajax({
 			url: url,
 			data: param,
@@ -67,17 +67,17 @@ $(document).ready(function(){
 		$("input[name='national']").each(function(){
 			var value = $(this).val();
 			var checked = $(this).prop('checked');
-			
+
 			if(value == 1 && checked){
 				$(".symp-title:first").attr("name","sympId");
 				$(".symp-title:first").show();
-				
+
 				$(".symp-title:last").removeAttr("name");
 				$(".symp-title:last").hide();
 			}else if(value == 2 && checked){
 				$(".symp-title:last").attr("name","sympId");
 				$(".symp-title:last").show();
-				
+
 				$(".symp-title:first").removeAttr("name");
 				$(".symp-title:first").hide();
 			}
@@ -107,7 +107,8 @@ $(document).ready(function(){
 				<!-- 참가신청 조회 - 정보 입력 -->
 				<div class="member member_form1 form_step1">
 					<div class="paper">
-						<form action="<c:url value="/symposium/apply/search"/>" method="POST">
+						<form action="<c:url value="/symposium/apply/search"/>" method="POST" id="searchApplyForm">
+							<input type="hidden" name="applyCsrf" value="${applyCsrf}">
 							<dl class="member_chk">
 								<dt><spring:message code="symposium.category"/></dt>
 								<dd>
@@ -129,28 +130,14 @@ $(document).ready(function(){
 									<select class="select2 symp-title" name="sympId">
 										<c:forEach items="${domeList }" var="item">
 											<option value="${item.id }">
-												<c:choose>
-													<c:when test="${locale.language eq 'en' }">
-														${item.title_en }
-													</c:when>
-													<c:otherwise>
-														${item.title }
-													</c:otherwise>
-												</c:choose>
+												<c:out value="${locale.language eq 'en' and not empty item.title_en ? item.title_en : item.title}"/>
 											</option>
 										</c:forEach>
 									</select>
 									<select class="select2 symp-title" style="display:none;">
 										<c:forEach items="${interList }" var="item">
 											<option value="${item.id }">
-												<c:choose>
-													<c:when test="${locale.language eq 'en' }">
-														${item.title_en }
-													</c:when>
-													<c:otherwise>
-														${item.title }
-													</c:otherwise>
-												</c:choose>
+												<c:out value="${locale.language eq 'en' and not empty item.title_en ? item.title_en : item.title}"/>
 											</option>
 										</c:forEach>
 									</select>
@@ -159,14 +146,14 @@ $(document).ready(function(){
 							<dl>
 								<dt><spring:message code="symposium.name"/></dt>
 								<dd>
-									<input type="text" placeholder="<spring:message code="symposium.name"/>" class="ipt1" name="username" autocomplete="off" value="${user.username }">
+									<input type="text" placeholder="<spring:message code="symposium.name"/>" class="ipt1" name="username" autocomplete="off" value="<c:out value='${user.username}'/>">
 									<p class="message error"><spring:message code="symposium.apply.search.please_input_name"/></p>
 								</dd>
 							</dl>
 							<dl class="company_tel">
 								<dt><spring:message code="symposium.tel"/></dt>
 								<dd>
-									<input type="text" placeholder="<spring:message code="symposium.tel"/>" class="ipt1" name="telephone" autocomplete="off" value="${user.telephone }">
+									<input type="text" placeholder="<spring:message code="symposium.tel"/>" class="ipt1" name="telephone" autocomplete="off" value="<c:out value='${user.telephone}'/>">
 								</dd>
 							</dl>
 							<input type="button" value="<spring:message code="symposium.find_button"/>" class="bt3 on" onclick="javascript:applySearch();">
@@ -201,7 +188,7 @@ $(document).ready(function(){
 								</a>
 							</div>
 							<!-- 신청취소 -->
-							
+
 						</form>
 					</div>
 				</div>

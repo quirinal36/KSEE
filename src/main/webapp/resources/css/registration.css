@@ -1,0 +1,95 @@
+.symposium-posters {
+	display: grid;
+	gap: clamp(12px, 2vw, 28px);
+	max-width: 1120px;
+	margin: 0 auto;
+	padding: 24px 0;
+}
+.symposium-posters a { display: block; min-width: 0; cursor: zoom-in; }
+.symposium-posters img { display: block; width: 100%; height: auto; }
+.symposium-posters a:focus-visible,
+.registration-wait:focus-visible { outline: 3px solid #325cb2; outline-offset: 3px; }
+.symposium-info:has(.registration-wait) { align-items: center; }
+
+/* The wrapper receives hover, keyboard focus and taps even when the button is disabled. */
+.registration-wait {
+	display: inline-block;
+	position: relative;
+	vertical-align: middle;
+	border-radius: 5px;
+	cursor: help;
+}
+.registration-wait button:disabled {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	vertical-align: middle;
+	gap: 6px;
+	box-sizing: border-box;
+	padding: 7px 12px;
+	border-radius: inherit;
+	border: 1px solid #d1d9e6;
+	background: #f0f3f8;
+	color: #50617b;
+	-webkit-text-fill-color: #50617b;
+	font: 500 14px/1.35 'Noto Sans KR', sans-serif;
+	white-space: nowrap;
+	pointer-events: none;
+	opacity: 1;
+}
+.bt_wrap .registration-wait button { min-width: 100px; font-size: 15px; }
+.registration-tip {
+	position: absolute;
+	z-index: 12;
+	top: 100%;
+	left: 50%;
+	transform: translateX(calc(-50% + var(--tip-offset, 0px)));
+	width: min(310px, calc(100vw - 32px));
+	padding-top: 10px;
+	display: none;
+	text-align: center;
+	white-space: normal;
+	word-break: keep-all;
+}
+.registration-wait.is-visible .registration-tip,
+.registration-wait:not([data-enhanced]):is(:hover,:focus) .registration-tip { display: block; }
+.registration-tip::before {
+	content: "";
+	position: absolute;
+	left: calc(50% - var(--tip-offset, 0px));
+	top: 4px;
+	margin-left: -6px;
+	border: solid transparent;
+	border-width: 0 6px 6px;
+	border-bottom-color: #15274b;
+}
+.registration-tip-content {
+	display: block;
+	padding: 13px 14px;
+	border-radius: 8px;
+	background: #15274b;
+	box-shadow: 0 6px 20px rgba(12, 31, 71, .2);
+	color: #fff;
+	font-size: 14px;
+	font-weight: 400;
+	line-height: 1.55;
+}
+.registration-timer:not(:empty) {
+	display: block;
+	margin-top: 6px;
+	color: #ffbac4;
+	font: 700 22px/1.25 ui-monospace, Consolas, monospace;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: .045em;
+}
+.registration-zone {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+@media (max-width: 800px) {
+	.symposium-posters { padding: 16px 0; }
+	.apply .registration-wait button:disabled { min-height: 40px; padding: 6px 8px; font-size: 13px; }
+}

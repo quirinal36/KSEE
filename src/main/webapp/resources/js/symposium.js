@@ -39,9 +39,9 @@ function fn_setAddr(){
 	});
 }
 function registSymposium(){
-	var url = $("form").attr("action");
-	var param = $("form").serialize();
-	var jsonObj = parse($("form").serializeArray());
+	var url = $("#symposiumForm").attr("action");
+	var param = $("#symposiumForm").serialize();
+	var jsonObj = parse($("#symposiumForm").serializeArray());
 	
 	if(jsonObj['title'] != ''){
 		
@@ -82,14 +82,14 @@ function registSymposium(){
 		dataType: 'json'
 	}).done(function(json){
 		if(json.result > 0){
-			var listUrl = $("form").find("input[name='listUrl']").val();
+			var listUrl = $("#symposiumForm").find("input[name='listUrl']").val();
 			alert("등록되었습니다.");
 			location.replace(listUrl);
+		}else{
+			alert(json.msg);
 		}
-	}).fail(function(xhr, status, error){
-		
-	}).always(function(xhr, status){
-		
+	}).fail(function(){
+		alert("학술대회를 등록하지 못했습니다. 다시 시도해 주세요.");
 	});
 }
 function parse(data){

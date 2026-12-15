@@ -1,6 +1,7 @@
 <%@page contentType="text/html" pageEncoding="utf-8"%>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="symp" tagdir="/WEB-INF/tags" %>
 <html>
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
@@ -35,7 +36,7 @@ $(document).ready(function(){
 	});
 	$("input[name='telephone']").keyup(function(e){
 		if(e.keyCode >= 96 && e.keyCode <=105){
-			
+
 		}else{
 			$(this).val($(this).val().replace(/[^0-9]/g,""));
 		}
@@ -57,18 +58,18 @@ function applySubmit(){
 		files.push($(item).val());
 	});
 	var isSpeaker = parseInt($("input[name='isSpeaker']:checked").val())== 1? true : false;
-	
+
 	if(files.length == 0 && isSpeaker){
 		alert(jQuery.i18n.prop("symposium.submit_form"));
 		return false;
 	}
-	
+
 	var param = $("#applyForm").serialize();
-	
+
 	if(isSpeaker){
 		param += "&files="+files.join(",");
 	}
-	
+
 	if($("#national_chk4").prop("checked") == true && $("input[name='nationalCustom']").val() == ''){
 		alert(jQuery.i18n.prop("symposium.national.empty"));
 		return false;
@@ -76,19 +77,19 @@ function applySubmit(){
 	if($("input[name='username']").val() == ''){
 		alert(jQuery.i18n.prop("symposium.empty.name"));
 		return false;
-	}	
+	}
 	if($("input[name='classification']").val() == ''){
 		alert(jQuery.i18n.prop("symposium.empty.affiliation"));
 		return false;
-	}	
+	}
 	if($("input[name='level']").val() == ''){
 		alert(jQuery.i18n.prop("symposium.empty.position"));
 		return false;
-	}	
+	}
 	if($("input[name='telephone']").val() == ''){
 		alert(jQuery.i18n.prop("symposium.empty.telephone"));
 		return false;
-	}	
+	}
 	if($("input[name='email']").val() == ''){
 		alert(jQuery.i18n.prop("symposium.empty.email"));
 		return false;
@@ -97,19 +98,23 @@ function applySubmit(){
 		alert(jQuery.i18n.prop("symposium.empty.email"));
 		return false;
 	}
-		
+
 	if(confirm(jQuery.i18n.prop("symposium.to_register"))){
+		$("#submit").prop("disabled", true);
 		$.ajax({
 			url : url,
 			data: param,
 			type: "POST",
-			dataType: 'json'
+			dataType: 'json',
+            error: function(){ alert('요청을 완료하지 못했습니다. 화면을 새로 열어 다시 시도해 주세요. / Request failed. Please reopen the form.'); }
 		}).done(function(json){
 			if(json.result > 0){
 				move(2);
 			}else{
 				alert(json.msg);
 			}
+		}).always(function(){
+			$("#submit").prop("disabled", false);
 		});
 	}
 }
@@ -128,12 +133,15 @@ function applySubmit(){
 				</div>
 			</div>
 			<c:choose>
-				<c:when test="${expired eq true }">
-					<%-- 기간이 만료되었거나 아직 시작하지 않았을 때 화면구성 --%>
-					${expired_msg }
+				<c:when test="${symposium.registrationStatus ne 'OPEN'}">
+					<div class="registration-notice">
+						<h3><c:out value="${locale.language eq 'en' and not empty symposium.title_en ? symposium.title_en : symposium.title}"/></h3>
+						<symp:registration event="${symposium}"/>
+					</div>
 				</c:when>
 				<c:otherwise>
 					<div id="contentsPrint">
+						<h3 class="registration-event"><c:out value="${locale.language eq 'en' and not empty symposium.title_en ? symposium.title_en : symposium.title}"/></h3>
 						<!-- 심포지엄 참가신청 - 동의 -->
 						<div class="member form_step1">
 							<!-- 현재상태 -->
@@ -154,7 +162,7 @@ function applySubmit(){
 								<input type="button" value="<spring:message code="symposium.apply.next"/>" class="bt3 on" onclick="javascript:move(1);">
 							</div>
 						</div>
-						
+
 						<!-- 심포지엄 참가신청 - 정보 입력 -->
 						<div class="member member_form1 form_step2" style="display: none;">
 							<!-- 현재상태 -->
@@ -164,7 +172,8 @@ function applySubmit(){
 								<div><spring:message code="symposium.apply.tab3"/></div>
 							</div>
 							<div class="paper">
-								<form action="<c:url value="/symposium/apply"/>" id="applyForm">
+								<form action="<c:url value="/symposium/apply"/>" id="applyForm" method="post">
+									<input type="hidden" name="applyCsrf" value="${applyCsrf}"/>
 									<input type="hidden" name="sympId" value="${symposium.id }"/>
 									<dl class="member_chk">
 										<dt><spring:message code="symposium.attendee"/></dt>
@@ -229,36 +238,36 @@ function applySubmit(){
 									<dl>
 										<dt><spring:message code="symposium.name"/></dt>
 										<dd>
-											<input type="text" placeholder="<spring:message code="symposium.apply.search.please_input_name"/>" class="ipt1" name="username" autocomplete="off" value="${user.username }">
+											<input type="text" placeholder="<spring:message code="symposium.apply.search.please_input_name"/>" class="ipt1" name="username" autocomplete="off" value="<c:out value="${user.username}"/>">
 											<p class="message error"><spring:message code="symposium.apply.search.please_input_name"/></p>
 										</dd>
 									</dl>
 									<dl>
 										<dt><spring:message code="member.affiliation"/></dt>
 										<dd>
-											<input type="text" placeholder="<spring:message code="member.enter_your_affiliation"/>" class="ipt1" name="classification" autocomplete="off" value="${user.classification }">
+											<input type="text" placeholder="<spring:message code="member.enter_your_affiliation"/>" class="ipt1" name="classification" autocomplete="off" value="<c:out value="${user.classification}"/>">
 											<p class="message error"><spring:message code="member.enter_your_affiliation"/></p>
 										</dd>
 									</dl>
 									<dl>
 										<dt><spring:message code="symposium.position"/></dt>
 										<dd>
-											<input type="text" placeholder="<spring:message code="member.enter_your_position"/>" class="ipt1" name="level" autocomplete="off" value="${user.level }">
+											<input type="text" placeholder="<spring:message code="member.enter_your_position"/>" class="ipt1" name="level" autocomplete="off" value="<c:out value="${user.level}"/>">
 											<p class="message error"><spring:message code="member.enter_your_position"/></p>
 										</dd>
 									</dl>
 									<dl class="company_tel">
 										<dt><spring:message code="symposium.tel"/></dt>
 										<dd>
-											<input type="text" placeholder="<spring:message code="symposium.tel.hint"/>" class="ipt1" name="telephone" autocomplete="off" value="${user.telephone }">
+											<input type="text" placeholder="<spring:message code="symposium.tel.hint"/>" class="ipt1" name="telephone" autocomplete="off" value="<c:out value="${user.telephone}"/>">
 										</dd>
 									</dl>
 									<dl class="email">
 										<dt><spring:message code="symposium.email"/></dt>
 										<dd>
-											<input type="text" placeholder="<spring:message code="member.enter_your_email"/>" class="ipt1" name="email" autocomplete="off" value="${user.email }">
+											<input type="text" placeholder="<spring:message code="member.enter_your_email"/>" class="ipt1" name="email" autocomplete="off" value="<c:out value="${user.email}"/>">
 											<span>@</span>
-											<input type="text" placeholder="<spring:message code="member.enter_your_domain"/>" class="ipt1" name="domain" autocomplete="off" value="${user.domain }">
+											<input type="text" placeholder="<spring:message code="member.enter_your_domain"/>" class="ipt1" name="domain" autocomplete="off" value="<c:out value="${user.domain}"/>">
 											<p class="message error"><spring:message code="member.enter_your_email"/></p>
 										</dd>
 									</dl>
@@ -268,14 +277,14 @@ function applySubmit(){
 											<div class="board_write_file"  id="dropzone-file">
 												<!-- 첨부파일 목록 -->
 												<ul id = "file_ul">
-													<!-- 
+													<!--
 													<li>
 														<span>2019 하계 중국 심포지움 안내파일.hwp</span>
 														<input type="button" value="삭제" class="bt_del_file">
 													</li>
 													 -->
 												</ul>
-												<input id="fileupload" type="file" name="files[]" 
+												<input id="fileupload" type="file" name="files[]"
 													data-url="<c:url value="/upload/file"/>">
 											    <div id="progress_file">
 											        <div class="progress-bar" style="width: 0%;"></div>
@@ -287,11 +296,11 @@ function applySubmit(){
 								</form>
 							</div>
 						</div>
-						
+
 						<!-- 심포지엄 참가신청 - 신청완료 -->
 						<div class="member form_complete" style="display:none;">
 							<div class="paper">
-								<spring:message code="symposium.after.submit"/><br>						
+								<spring:message code="symposium.after.submit"/><br>
 								<a href="<c:url value="/"/>" class="bt3 on">HOME</a>
 							</div>
 						</div>
@@ -307,10 +316,11 @@ $(document).ready(function(){
 	$('#fileupload').fileupload({
     	imageCrop: true,
         dataType: 'json',
+            error: function(){ alert('요청을 완료하지 못했습니다. 화면을 새로 열어 다시 시도해 주세요. / Request failed. Please reopen the form.'); },
         done: function (e, data) {
-        	
+
         	var file = data.result.file;
-            
+
         	$("#file_ul").empty();
            	$("#file_ul").append(
            		$("<li>").append(
@@ -323,7 +333,7 @@ $(document).ready(function(){
         },
         progressall: function (e, data) {
             var progress = parseInt(data.loaded / data.total * 100, 10);
-            
+
             $('#progress_file .progress-bar').css(
                 'width',
                 progress + '%'
@@ -332,7 +342,7 @@ $(document).ready(function(){
             	$('#progress_file .progress-bar').css('width','0%');
             }
         },
- 
+
         dropZone: $('#dropzone-file')
     });
 });
@@ -342,6 +352,6 @@ $(document).ready(function(){
 <script src="<c:url value="/resources/js/jquery.ui.widget.js"/>"></script>
 <script src="<c:url value="/resources/js/jquery.iframe-transport.js"/>"></script>
 <script src="<c:url value="/resources/js/jquery.fileupload.js"/>"></script>
-<script src="<c:url value="/resources/js/bootstrap.min.js"/>"></script>	
+<script src="<c:url value="/resources/js/bootstrap.min.js"/>"></script>
 </body>
 </html>

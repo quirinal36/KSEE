@@ -9,29 +9,12 @@
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <title>한국효소공학연구회</title>
 <c:import url="/inc/head"></c:import>
-<script>
-// 모바일 팝업 가로길이
-
-$(document).ready(function(){
-	resizePopup();
-});
-
-//리사이징 됐을 때
-$(window).resize(function(){
-	resizePopup();
-});
-
-function resizePopup(){
-	var popup_width = $(document).width();
-	// console.log( popup_width );
-	var popup_height = popup_width / 100 * 54 - 5;
-	// console.log( popup_height );
-	var windowWidth = $( window ).width();
-	if(windowWidth <= 800) {
-		$(".idx_popup_wrap, .idx_popup_wrap .item a").height( popup_height + "px" );
+<style>
+	/* 슬라이더가 높이를 측정하기 전에 모바일 카드의 비율을 정한다. */
+	@media (max-width: 800px) {
+		.idx_popup_wrap .item a { height: calc(100vw * 337 / 624); }
 	}
-};
-</script>
+</style>
 </head>
 <body>
 <div id="wrap">
@@ -50,7 +33,7 @@ function resizePopup(){
 			<div class="idx_cont">
             	<div>
                     <div class="idx_popup_wrap">
-						<div class="idx_popup">
+						<div class="${fn:length(popups) gt 1 ? 'idx_popup' : 'idx_popup_single'}">
 							<c:forEach items="${popups }" var="item">
 								<div class="item">
 									<a href="<c:url value="${item.link }"/>" style="background-image: url(<c:url value="${item.url }"/>);">${item.popupTitle }</a>

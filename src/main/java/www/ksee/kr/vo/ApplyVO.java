@@ -2,12 +2,8 @@ package www.ksee.kr.vo;
 
 import java.util.Date;
 
-import org.apache.commons.lang3.builder.ToStringBuilder;
-import org.apache.commons.lang3.builder.ToStringStyle;
-
 import lombok.Getter;
 import lombok.Setter;
-import lombok.ToString;
 
 @Getter
 @Setter
@@ -27,10 +23,10 @@ public class ApplyVO extends Paging{
 	Date mdate;
 	int status;
 	String filename;
-	String nationalCustom;
+	String nationalCustom = "";
 	
 	@Override
 	public String toString() {
-		return ToStringBuilder.reflectionToString(this, ToStringStyle.JSON_STYLE);
+		return "ApplyVO{id=" + id + ", sympId=" + sympId + "}";
 	}
 }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="apply_sql">
 	<insert id="insert" parameterType="apply" useGeneratedKeys="true" keyProperty="id">
@@ -20,67 +20,67 @@
 		)
 		VALUES
 		(
-			${memberType},
-			${isSpeaker},
-			${national},
-			'${username}',
-			'${classification}',
-			'${level}',
-			'${telephone}',
-			'${email}',
-			'${domain}',
-			${fileId},
-			${sympId},
-			'${nationalCustom}'
+			#{memberType},
+			#{isSpeaker},
+			#{national},
+			#{username},
+			#{classification},
+			#{level},
+			#{telephone},
+			#{email},
+			#{domain},
+			#{fileId},
+			#{sympId},
+			#{nationalCustom}
 		)
 	</insert>
 	<update id="update" parameterType="apply">
 		UPDATE Apply
 		<set>
-			memberType=${memberType},
-			isSpeaker=${isSpeaker},
-			national=${national},
-			username='${username}',
-			classification='${classification}',
-			level='${level}',
-			telephone='${telephone}',
-			email='${email}',
-			domain='${domain}',
-			fileId=${fileId},
-			sympId=${sympId},
-			nationalCustom='${nationalCustom}'
+			memberType=#{memberType},
+			isSpeaker=#{isSpeaker},
+			national=#{national},
+			username=#{username},
+			classification=#{classification},
+			level=#{level},
+			telephone=#{telephone},
+			email=#{email},
+			domain=#{domain},
+			fileId=#{fileId},
+			sympId=#{sympId},
+			nationalCustom=#{nationalCustom}
 		</set>
 		<where>
-			id = ${id}
+			id = #{id}
 		</where>
 	</update>
-	
+
 	<update id="update_list" parameterType="java.util.List">
 		UPDATE Apply
 		<set>
 			status =
 			<foreach collection="list" item="item" open="CASE" close="END">
-				WHEN id = ${item.id} THEN ${item.status}
+				WHEN id = #{item.id} THEN #{item.status}
 			</foreach>
 		</set>
 		<where>
 			id IN
 			<foreach collection="list" item="item" open="(" separator="," close=")">
-				${item.id}
+				#{item.id}
 			</foreach>
 		</where>
 	</update>
-	
+
 	<select id="select" parameterType="apply" resultType="apply">
 		SELECT *
 		FROM Apply
 		<where>
-			sympId = ${sympId}
-			<if test="query != ''">
+			sympId = #{sympId}
+			<if test="query != null and query != ''">
 				and (
-					username like '%${query}%'
+					username like CONCAT('%', #{query}, '%')
 					or
-					classification like '%${query}%'
+					classification like CONCAT('%', #{query}, '%')
 				)
 			</if>
 		</where>
@@ -90,51 +90,38 @@
 			(SELECT name FROM FileInfo WHERE id=fileId) AS filename
 		FROM Apply
 		<where>
-			id = ${id}
+			id = #{id}
 		</where>
 	</select>
-	
-	<select id="search" parameterType="apply" resultType="apply">
-		SELECT *
-		FROM Apply
-		<where>
-			sympId = ${sympId}
-			<if test="@www.ksee.kr.util.StringUtil@notEmpty(username)">
-				and (
-					username = '${username}'
-				)
-			</if>
-			<if test="@www.ksee.kr.util.StringUtil@notEmpty(telephone)">
-				and (
-					telephone = '${telephone}'
-				)
-			</if>
-		</where>
-		limit 0, 1
-	</select>
-	
+
+    <select id="search" parameterType="apply" resultType="apply">
+        SELECT * FROM Apply WHERE sympId = #{sympId}
+        AND username = #{username} AND telephone = #{telephone}
+        LIMIT 1
+    </select>
+
 	<select id="select_files" parameterType="apply">
 		SELECT fileId FROM Apply
 		<where>
 			isSpeaker = 1
 			and
-			sympId = ${sympId}
+			sympId = #{sympId}
 		</where>
 	</select>
-	
+
 	<delete id="delete" parameterType="apply">
 		DELETE FROM Apply
 		<where>
-			id = ${id}
+			id = #{id}
 		</where>
 	</delete>
-	
+
 	<delete id="delete_list" parameterType="java.util.List">
 		DELETE FROM Apply
 		<where>
 			id IN
 			<foreach collection="list" item="item" open="(" separator="," close=")">
-				${item.id}
+				#{item.id}
 			</foreach>
 		</where>
 	</delete>

@@ -8,29 +8,29 @@
 <title>${title }</title>
 <c:import url="/inc/head_admin"></c:import>
 <style>
-	
+
 </style>
 <script type="text/javascript">
 function downloadAllFiles(sympId){
 	window.location.replace("/admin/apply/list/"+sympId+"/download");
 }
 function downloadExcel(sympId){
-	window.location.replace("/admin/apply/list/"+sympId+"/excel");
+	$("#participantExportForm").toggle(); $("#exportPassword").focus();
 }
 function changeStatus(dest){
 	var ids = new Array();
-	
+
 	$(".applyChk").each(function(){
 		if($(this).is(":checked") ){
 			ids.push($(this).val());
 		}
 	});
-	
-	var param = "status="+dest;
+
+	var param = "status="+dest+"&applyCsrf="+encodeURIComponent("${applyCsrf}");
 	param += "&ids="+ids.join(",");
-	
+
 	var url = "/admin/apply/change";
-	
+
 	if(confirm("상태를 변경하시겠습니까?")){
 		$.ajax({
 			url : url,
@@ -67,11 +67,17 @@ $(document).ready(function(){
 					<div class="admin_title">${title}</div>
 					<div class="admin_search">
 						<form action="<c:url value="/admin/apply/list/${sympId }"/>">
-							<input type="text" placeholder="검색어를 입력하세요." value="${paging.query }" name="query">
+							<input type="text" placeholder="검색어를 입력하세요." value="<c:out value="${paging.query}"/>" name="query">
 							<input type="submit" value="검색">
 						</form>
 					</div>
-					
+
+					<form id="participantExportForm" method="post" action="<c:url value='/admin/apply/list/${sympId}/excel'/>" style="display:none" autocomplete="off">
+						<input type="hidden" name="applyCsrf" value="${applyCsrf}">
+						<label for="exportPassword">파일 열기 비밀번호 (12~128자)</label>
+						<input id="exportPassword" type="password" name="exportPassword" minlength="12" maxlength="128" required autocomplete="new-password">
+						<button type="submit">엑셀 내려받기</button>
+					</form>
 					<table class="tbl1 td_center">
 						<thead>
 							<tr>
@@ -105,7 +111,7 @@ $(document).ready(function(){
 											<c:when test="${item.status eq 2}">접수완료</c:when>
 											<c:when test="${item.status eq 3}">취소완료</c:when>
 										</c:choose>
-									
+
 									</td>
 									<td><fmt:formatDate value="${item.mdate}" pattern="yyyy-MM-dd" /></td>
 									<td>
@@ -125,14 +131,15 @@ $(document).ready(function(){
 										<c:choose>
 											<c:when test="${item.national eq 1 }">대한민국</c:when>
 											<c:when test="${item.national eq 2 }">중국</c:when>
-											<c:when test="${item.national eq 2 }">일본</c:when>
+											<c:when test="${item.national eq 3 }">일본</c:when>
+											<c:when test="${item.national eq 4}"><c:out value="${item.nationalCustom}"/></c:when>
 										</c:choose>
 									</td>
-									<td>${item.username }</td>
-									<td>${item.classification }</td>
-									<td>${item.level }</td>
-									<td>${item.telephone }</td>
-									<td>${item.email }@${item.domain }</td>
+									<td><c:out value="${item.username}"/></td>
+									<td><c:out value="${item.classification}"/></td>
+									<td><c:out value="${item.level}"/></td>
+									<td><c:out value="${item.telephone}"/></td>
+									<td><c:out value="${item.email}"/>@<c:out value="${item.domain}"/></td>
 									<td>
 										<c:if test="${item.fileId > 0 }">
 											<a href="<c:url value="/upload/get/${item.fileId }"/>">

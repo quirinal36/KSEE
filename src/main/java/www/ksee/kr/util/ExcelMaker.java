@@ -33,6 +33,10 @@ public class ExcelMaker {
 		this.wb = new HSSFWorkbook();
 		this.sheet = this.wb.createSheet(title);		
 	}
+	public void makeXlsxSheet(String title) {
+		this.wb = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
+		this.sheet = this.wb.createSheet(org.apache.poi.ss.util.WorkbookUtil.createSafeSheetName(title));
+	}
 	private CellStyle getBodyStyle() {
 		// 데이터용 경계 스타일 테두리
 		CellStyle bodyStyle = this.wb.createCellStyle();
@@ -131,7 +135,7 @@ public class ExcelMaker {
 
 		switch(i) {
 		case 0:
-			return dateFormat.format(item.getMdate());
+			return item.getMdate() == null ? "" : dateFormat.format(item.getMdate());
 		case 1:
 			if(item.getMemberType() == 2) {
 				return "일반";	
@@ -155,6 +159,8 @@ public class ExcelMaker {
 				return "중국";
 			}else if(item.getNational() == 3) {
 				return "일본";
+			}else if(item.getNational() == 4) {
+				return item.getNationalCustom();
 			}
 			break;
 		case 4:

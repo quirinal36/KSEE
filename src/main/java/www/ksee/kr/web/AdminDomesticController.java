@@ -34,6 +34,7 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.FileCopyUtils;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -45,7 +46,7 @@ import org.springframework.web.servlet.ModelAndView;
 
 import www.ksee.kr.Config;
 import www.ksee.kr.service.SymposiumDetailService;
-import www.ksee.kr.service.SymposiumService;
+import www.ksee.kr.util.EncryptedExcel;
 import www.ksee.kr.util.ExcelMaker;
 import www.ksee.kr.util.FileUtil;
 import www.ksee.kr.util.SymposiumUtil;
@@ -59,8 +60,6 @@ import www.ksee.kr.vo.SymposiumTypes;
 @RequestMapping("/admin")
 @Controller
 public class AdminDomesticController extends KseeController{
-	@Autowired
-	SymposiumService sympService;
 	@Autowired
 	SymposiumDetailService sympDetailService;
 	
@@ -134,7 +133,7 @@ public class AdminDomesticController extends KseeController{
 	 * @return
 	 */
 	@ResponseBody
-	@RequestMapping(value="/{where}/write", method = RequestMethod.POST)
+	@RequestMapping(value="/{where}/write", method = RequestMethod.POST, produces = "application/json; charset=utf8")
 	public String writeSave(Symposium symposium,
 			@PathVariable(value="where", required = true)String where) {
 		if(where.equalsIgnoreCase("domestic")) {
@@ -143,22 +142,21 @@ public class AdminDomesticController extends KseeController{
 			symposium.setSympType(Symposium.SYMP_TYPE_INTERNATIONAL);
 		}
 		
-		JSONObject json = new JSONObject();
-		
-		SymposiumUtil util = new SymposiumUtil();
-		util.insert(sympService, symposium);
-		
-		json.put("result", symposium.getId());
-		return json.toString();
+		int inserted = sympService.insert(symposium);
+		return saveResult(inserted > 0 ? symposium.getId() : 0);
 	}
 	@ResponseBody
 	@RequestMapping(value="/symposium/update/{id}", method = RequestMethod.POST, produces = "application/json; charset=utf8")
-	public String editSymposium(Symposium symposium) {
-		SymposiumUtil util = new SymposiumUtil();
-		int result = util.update(sympService, symposium);
-		
-		JSONObject json = new JSONObject();
-		json.put("result", result);
+	public String editSymposium(@PathVariable("id") Integer id, Symposium symposium) {
+		symposium.setId(id);
+		return saveResult(sympService.update(symposium));
+	}
+
+	private String saveResult(int result) {
+		JSONObject json = new JSONObject().put("result", result);
+		if (result == 0) {
+			json.put("msg", "행사 기간과 접수 기간을 확인해 주세요. 종료일은 시작일과 같거나 이후여야 합니다.");
+		}
 		return json.toString();
 	}
 	@RequestMapping(value="/{where}/detail/{id}")
@@ -293,7 +291,7 @@ public class AdminDomesticController extends KseeController{
 	@RequestMapping(value="/apply/list/{sympId}")
 	public ModelAndView getApplyListView(ModelAndView mv,
 			@PathVariable(value="sympId")Integer sympId,
-			@RequestParam(value="query")Optional<String> query) {
+			@RequestParam(value="query")Optional<String> query, HttpServletRequest request) {
 		ApplyVO apply = new ApplyVO();
 		apply.setSympId(sympId);
 		if(query.isPresent()) {
@@ -311,6 +309,7 @@ public class AdminDomesticController extends KseeController{
 		mv.addObject("applyList", applyList);
 		mv.addObject("paging", apply);
 		mv.addObject("sympId", sympId);
+		mv.addObject("applyCsrf", ApplyAccess.token(request));
 		mv.setViewName("/admin/domesticList");
 		return mv;
 	}
@@ -381,38 +380,46 @@ public class AdminDomesticController extends KseeController{
 	}
 	
 	@ResponseBody
-	@RequestMapping(value="/apply/list/{sympId}/excel", method = RequestMethod.GET, produces = "ms-vnd/excel; charset=utf8")
-	public void excelDown(@PathVariable(value="sympId")Integer sympId,
-			HttpServletResponse response) throws IOException {
-		ApplyVO apply = new ApplyVO();
-		apply.setSympId(sympId);
-		List<ApplyVO> applyList = applyService.select(apply);
-		Symposium symposium = new Symposium();
-		symposium.setId(sympId);
-		symposium = sympService.selectOne(symposium);
-		
-		final String [] header = {"신청일","구분","발표자","국적","이름","소속","직위","연락처","이메일 주소"};
-		ExcelMaker eMaker = new ExcelMaker();
-		eMaker.makeSheet(symposium.getTitle());
-		eMaker.makeHead(header);
-		eMaker.makeApplicationBody(applyList, header);
-		
-		// 
-
-		// 컨텐츠 타입과 파일명
-		final String fileName = "심포지움 신청자 리스트";
-		//final String zipFileName = new String(fileName.getBytes("UTF-8"), "ISO-8859-1");
-		final String zipFileName = URLEncoder.encode(fileName, Config.ENCODING);
-		response.setHeader("Content-Disposition", "attachment; filename=\""+ zipFileName + ".xls\"");
-		// 엑셀 출력
-		eMaker.getWb().write(response.getOutputStream());
-		eMaker.getWb().close();
+	@PreAuthorize("hasRole('ADMIN')")
+	@RequestMapping(value="/apply/list/{sympId}/excel", method=RequestMethod.POST)
+	public void excelDown(@PathVariable("sympId") Integer sympId,
+			@RequestParam("exportPassword") String exportPassword,
+			HttpServletRequest request, HttpServletResponse response) throws IOException {
+		ApplyAccess.verifyToken(request);
+		response.setHeader("Cache-Control", "no-store, private");
+		response.setHeader("Pragma", "no-cache");
+		if (exportPassword.length() < 12 || exportPassword.length() > 128) {
+			response.sendError(400, "엑셀 비밀번호는 12~128자로 입력해 주세요.");
+			return;
+		}
+		ApplyVO query = new ApplyVO();
+		query.setSympId(sympId);
+		List<ApplyVO> rows = applyService.select(query);
+		ExcelMaker maker = new ExcelMaker();
+		maker.makeXlsxSheet("참가신청자");
+		byte[] encrypted;
+		try {
+			String[] headers = {"신청일","구분","발표자","국적","이름","소속","직위","연락처","이메일 주소"};
+			maker.makeHead(headers);
+			maker.makeApplicationBody(rows, headers);
+			encrypted = EncryptedExcel.write(maker.getWb(), exportPassword);
+		} catch (RuntimeException | IOException ex) {
+			response.sendError(503, "암호화된 명단을 생성하지 못했습니다. 담당자에게 문의해 주세요.");
+			return;
+		} finally {
+			maker.getWb().close();
+		}
+		response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+		response.setHeader("Content-Disposition", "attachment; filename=participants-" + sympId + ".xlsx");
+		response.setContentLength(encrypted.length);
+		response.getOutputStream().write(encrypted);
 	}
-	
+
 	@ResponseBody
 	@RequestMapping(value="/apply/change", method = RequestMethod.POST, produces = "application/json; charset=utf8")
 	public String changeStatus(@RequestParam(name="ids", required = true)Integer[] ids,
-			@RequestParam(name="status", required = true)Integer status) {
+			@RequestParam(name="status", required = true)Integer status, HttpServletRequest request) {
+		ApplyAccess.verifyToken(request);
 		JSONObject json = new JSONObject();
 
 		List<ApplyVO> list = new ArrayList<ApplyVO>();

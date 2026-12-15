@@ -1,8 +1,12 @@
 package www.ksee.kr;
 
+import java.time.Clock;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import javax.sql.DataSource;
 
 import org.apache.commons.dbcp2.BasicDataSource;
@@ -26,6 +30,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.concurrent.ConcurrentTaskScheduler;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.validation.MessageCodesResolver;
 import org.springframework.validation.Validator;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
@@ -33,6 +40,7 @@ import org.springframework.web.method.support.HandlerMethodReturnValueHandler;
 import org.springframework.web.multipart.MultipartResolver;
 import org.springframework.web.multipart.commons.CommonsMultipartResolver;
 import org.springframework.web.servlet.HandlerExceptionResolver;
+import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.config.annotation.AsyncSupportConfigurer;
 import org.springframework.web.servlet.config.annotation.ContentNegotiationConfigurer;
@@ -56,10 +64,23 @@ import org.springframework.web.servlet.i18n.SessionLocaleResolver;
 @Configuration
 @PropertySource("classpath:db.properties")
 @PropertySource("classpath:recaptcha.properties")
+@PropertySource(value = "classpath:openrouter.properties", ignoreResourceNotFound = true)
+@PropertySource(value = "file:${user.dir}/.env", ignoreResourceNotFound = true)
 @MapperScan(basePackages = "www.ksee.kr.dao")
 @EnableWebMvc
 @EnableScheduling
+@EnableTransactionManagement(proxyTargetClass = true)
 public class AppConfig implements WebMvcConfigurer {
+
+	@Bean
+	public Clock registrationClock() {
+		return Clock.system(ZoneId.of(Config.TIME_ZONE));
+	}
+
+	@Bean
+	public PlatformTransactionManager transactionManager() {
+		return new DataSourceTransactionManager(getDataSource());
+	}
 
 	// db.properties 파일을 읽어옴
 	@Autowired
@@ -192,6 +213,14 @@ public class AppConfig implements WebMvcConfigurer {
 	@Override
 	public void addInterceptors(InterceptorRegistry registry) {
 		registry.addInterceptor(localeChangeInterceptor());
+		registry.addInterceptor(new HandlerInterceptor() {
+			@Override
+			public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+				response.setHeader("Cache-Control", "no-store, private");
+				response.setHeader("Pragma", "no-cache");
+				return true;
+			}
+		}).addPathPatterns("/symposium/**", "/search", "/admin/apply/**");
 		
 //		BongInterceptor uffdaInterceptor = new BongInterceptor();
 		

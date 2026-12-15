@@ -2,9 +2,11 @@ package www.ksee.kr.security.config;
 
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.PropertySource;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.BeanIds;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
@@ -13,6 +15,10 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.builders.WebSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 import www.ksee.kr.security.CustomAuthenticationFailureHandler;
 import www.ksee.kr.security.CustomAuthenticationSuccessHandler;
@@ -27,6 +33,7 @@ import www.ksee.kr.security.CustomLogoutSuccessHandler;
  */
 @ComponentScan("www")
 @Configuration
+@PropertySource(value = "classpath:ksee-hosting.properties", ignoreResourceNotFound = true)
 @EnableWebSecurity // 웹 보안설정
 @EnableGlobalMethodSecurity(prePostEnabled = true)
 public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
@@ -42,6 +49,31 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
 	
 	@Autowired
 	private CustomAuthenticationProvider authProvider;
+
+	// KSEE hosting uses loopback for HTTP and a separate local interface for TLS termination.
+	// Override this address when moving hosts. Never infer HTTPS from a client-supplied header.
+	@Value("${ksee.httpsProxyAddress:}")
+	private String httpsProxyAddress;
+
+	static RequestMatcher registrationChannel(String proxyAddress) {
+		RequestMatcher registration = new OrRequestMatcher(
+				new AntPathRequestMatcher("/symposium/apply/**"),
+				new AntPathRequestMatcher("/admin/apply/**"));
+		return request -> {
+			if (!registration.matches(request)) return false;
+			boolean fromTlsProxy = proxyAddress != null && !proxyAddress.isEmpty()
+					&& proxyAddress.equals(request.getRemoteAddr())
+					&& proxyAddress.equals(request.getLocalAddr());
+			return !fromTlsProxy;
+		};
+	}
+
+	static LoginUrlAuthenticationEntryPoint registrationLogin() {
+		// The TLS proxy forwards to Tomcat over HTTP, including the admin login redirect.
+		LoginUrlAuthenticationEntryPoint login = new LoginUrlAuthenticationEntryPoint("/member/login");
+		login.setForceHttps(true);
+		return login;
+	}
 
 	/**
 	 * security 를 지정하지 않을 경로
@@ -61,6 +93,9 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
 	 */
 	@Override
 	protected void configure(HttpSecurity http) throws Exception {
+		http.requiresChannel().requestMatchers(registrationChannel(httpsProxyAddress)).requiresSecure();
+		http.exceptionHandling().defaultAuthenticationEntryPointFor(
+				registrationLogin(), new AntPathRequestMatcher("/admin/apply/**"));
 //		http.sessionManagement().invalidSessionUrl("/login")
 //			.sessionFixation().migrateSession()
 //			.maximumSessions(1);

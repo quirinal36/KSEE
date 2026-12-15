@@ -3,7 +3,9 @@ package www.ksee.kr.service;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import www.ksee.kr.dao.ApplyDAO;
 import www.ksee.kr.vo.ApplyVO;
@@ -12,9 +14,15 @@ import www.ksee.kr.vo.ApplyVO;
 public class ApplyService implements DataService<ApplyVO> {
 	@Autowired
 	private ApplyDAO dao;
+	@Autowired
+	private SymposiumService symposiumService;
 	
 	@Override
+	@Transactional
 	public int insert(ApplyVO input) {
+		// Lock this event until the duplicate check and insert finish, including simultaneous submissions.
+		if (!symposiumService.openForSubmission(input.getSympId())) return 0;
+		if (dao.search(input) != null) throw new DuplicateKeyException("Already registered");
 		if(input.getNationalCustom() != null && input.getNationalCustom().length() > 0) {
 			input.setNationalCustom(firstCharToUpper(input.getNationalCustom()));
 		}

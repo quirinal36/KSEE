@@ -4,11 +4,14 @@
 <%@ taglib prefix="su" uri="/WEB-INF/tlds/customTags" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="symp" tagdir="/WEB-INF/tags" %>
 <html>
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <title>${title }</title>
 <c:import url="/inc/head"></c:import>
+<link rel="stylesheet" href="<c:url value='/resources/css/registration.css'/>">
+<script defer src="<c:url value='/resources/js/registration.js'/>"></script>
 <script type="text/javascript" src="<c:url value="/resources/js/list.js"/>"></script>
 <script type="text/javascript">
 
@@ -73,14 +76,7 @@
 											<div class="num">${sts.count }</div>
 											<div class="title">
 												<a href="/group/${item.boardName_en }/view/${item.id}">
-													<c:choose>
-														<c:when test="${locale.language eq 'en' }">
-															${item.title_en }
-														</c:when>
-														<c:otherwise>
-															${item.title }
-														</c:otherwise>
-													</c:choose>
+													<c:out value="${locale.language eq 'en' and not empty item.title_en ? item.title_en : item.title}"/>
 												</a>
 											</div>
 											<div class="writer">${item.writerName }</div>
@@ -129,40 +125,16 @@
 									<div class="num">${ists.count }</div>
 									<div class="title">
 										<a href="<c:url value="/symposium/${where}/view/${item.id }"/>">
-											<c:choose>
-												<c:when test="${locale.language eq 'en' }">
-													${item.title_en }
-												</c:when>
-												<c:otherwise>
-													${item.title }
-												</c:otherwise>
-											</c:choose>
+											<c:out value="${locale.language eq 'en' and not empty item.title_en ? item.title_en : item.title}"/>
 										</a>
 									</div>
-									<div class="period">${item.startDate } ~ ${item.finishDate}</div>
+									<div class="period"><c:out value="${item.startDate}"/> ~ <c:out value="${item.finishDate}"/></div>
 									<div class="place">
-										<c:choose>
-											<c:when test="${locale.language eq 'en' }">
-												${item.place_en }
-											</c:when>
-											<c:otherwise>
-												${item.place }
-											</c:otherwise>
-										</c:choose>
+										<c:out value="${locale.language eq 'en' and not empty item.place_en ? item.place_en : item.place}"/>
 									</div>
-	                            	<div class="apply">
-	                            		<fmt:parseDate var="from" value="${item.applyStart }" pattern="yyyy-MM-dd"/>
-		                            	<fmt:parseDate var="to" value="${item.applyFinish }" pattern="yyyy-MM-dd"/>
-		                            	<fmt:parseDate var="now" value="${today }" pattern="yyyy-MM-dd"/>
-		                            	<c:choose>
-		                            		<c:when test="${now ge from and now le to }">
-			                            		<a href="<c:url value="/symposium/apply/${item.id }"/>" class="bt2 on"><spring:message code="symposium.attendant"/></a>
-			                            	</c:when>
-			                            	<c:otherwise>
-			                            		
-			                            	</c:otherwise>
-		                            	</c:choose>
-	                            	</div>
+									<div class="apply">
+										<symp:registration event="${item}" compact="true"/>
+									</div>
 								</li>
 							</c:forEach>
 							<c:if test="${fn:length(list) eq 0 }">

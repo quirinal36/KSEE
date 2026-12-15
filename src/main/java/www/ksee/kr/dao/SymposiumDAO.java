@@ -48,6 +48,10 @@ public class SymposiumDAO implements DataAccess<Symposium> {
 		return sqlSession.selectOne(namespace +".select_one", input);
 	}
 
+	public Symposium lockForRegistration(int symposiumId) {
+		return sqlSession.selectOne(namespace + ".lock_for_registration", symposiumId);
+	}
+
 	@Override
 	public int count(Symposium input) {
 		return sqlSession.selectOne(namespace +".count", input);

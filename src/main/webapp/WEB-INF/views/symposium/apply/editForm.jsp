@@ -12,10 +12,11 @@ $(document).ready(function(){
 	$('#fileupload').fileupload({
     	imageCrop: true,
         dataType: 'json',
+            error: function(){ alert('요청을 완료하지 못했습니다. 화면을 새로 열어 다시 시도해 주세요. / Request failed. Please reopen the form.'); },
         done: function (e, data) {
-        	
+
         	var file = data.result.file;
-            
+
         	$("#file_ul").empty();
            	$("#file_ul").append(
            		$("<li>").append(
@@ -28,7 +29,7 @@ $(document).ready(function(){
         },
         progressall: function (e, data) {
             var progress = parseInt(data.loaded / data.total * 100, 10);
-            
+
             $('#progress_file .progress-bar').css(
                 'width',
                 progress + '%'
@@ -37,10 +38,10 @@ $(document).ready(function(){
             	$('#progress_file .progress-bar').css('width','0%');
             }
         },
- 
+
         dropZone: $('#dropzone-file')
     });
-	
+
 	$("input[name='isSpeaker']").on('change', function(){
 		var isSpeaker = parseInt($(this).val()) == 1? true : false;
 		if(isSpeaker){
@@ -65,7 +66,7 @@ $(document).ready(function(){
 	});
 	$("input[name='telephone']").keyup(function(e){
 		if(e.keyCode >= 96 && e.keyCode <=105){
-			
+
 		}else{
 			$(this).val($(this).val().replace(/[^0-9]/g,""));
 		}
@@ -77,16 +78,16 @@ function editSubmit(){
 	$("#file_ul").find(".bt_del_file").each(function(i, item){
 		files.push($(item).val());
 	});
-	
+
 	var isSpeaker = parseInt($("input[name='isSpeaker']:checked").val())== 1? true : false;
-	
+
 	if(files.length == 0 && isSpeaker){
 		alert(jQuery.i18n.prop("symposium.submit_form"));
 		return false;
 	}
-	
+
 	var param = $("#applyForm").serialize();
-	
+
 	if(isSpeaker){
 		param += "&fileId="+files.join(",");
 	}
@@ -97,19 +98,19 @@ function editSubmit(){
 	if($("input[name='username']").val() == ''){
 		alert(jQuery.i18n.prop("symposium.empty.name"));
 		return false;
-	}	
+	}
 	if($("input[name='classification']").val() == ''){
 		alert(jQuery.i18n.prop("symposium.empty.affiliation"));
 		return false;
-	}	
+	}
 	if($("input[name='level']").val() == ''){
 		alert(jQuery.i18n.prop("symposium.empty.position"));
 		return false;
-	}	
+	}
 	if($("input[name='telephone']").val() == ''){
 		alert(jQuery.i18n.prop("symposium.empty.telephone"));
 		return false;
-	}	
+	}
 	if($("input[name='email']").val() == ''){
 		alert(jQuery.i18n.prop("symposium.empty.email"));
 		return false;
@@ -118,16 +119,18 @@ function editSubmit(){
 		alert(jQuery.i18n.prop("symposium.empty.email"));
 		return false;
 	}
-	
+
 	if(confirm(jQuery.i18n.prop("symposium.to_register"))){
 		$.ajax({
 			url : url,
 			data: param,
 			type: "POST",
-			dataType: 'json'
+			dataType: 'json',
+            error: function(){ alert('요청을 완료하지 못했습니다. 화면을 새로 열어 다시 시도해 주세요. / Request failed. Please reopen the form.'); }
 		}).done(function(json){
 			if(json.result > 0){
 				window.location.replace(json.move);
+            } else { alert(json.msg || "저장에 실패했습니다.");
 			}
 		});
 	}
@@ -141,7 +144,7 @@ function delButtonClick(button){
 		}
 	});
 }
-</script>	
+</script>
 <script src="<c:url value="/resources/js/jquery.ui.widget.js"/>"></script>
 <script src="<c:url value="/resources/js/jquery.iframe-transport.js"/>"></script>
 <script src="<c:url value="/resources/js/jquery.fileupload.js"/>"></script>
@@ -162,7 +165,8 @@ function delButtonClick(button){
 				<!-- 타이틀명 : 신청서 수정 -->
 				<div class="member member_form1">
 					<div class="paper">
-						<form action="<c:url value="/symposium/apply/edit"/>" id="applyForm">
+						<form action="<c:url value="/symposium/apply/edit"/>" id="applyForm" method="post">
+							<input type="hidden" name="applyCsrf" value="${applyCsrf}"/>
 							<dl class="member_chk">
 								<dt><spring:message code="symposium.attendee"/></dt>
 								<dd>
@@ -220,8 +224,8 @@ function delButtonClick(button){
 											</label>
 										</li>
 									</ul>
-									<input type="text" placeholder="국적을 입력하세요." class="ipt1" name="nationalCustom" value="${apply.nationalCustom }"
-										<c:if test="${apply.national ne 4}"> 
+									<input type="text" placeholder="국적을 입력하세요." class="ipt1" name="nationalCustom" value="<c:out value="${apply.nationalCustom}"/>"
+										<c:if test="${apply.national ne 4}">
 											style="display:none;"
 										</c:if>
 										>
@@ -230,36 +234,36 @@ function delButtonClick(button){
 							<dl>
 								<dt><spring:message code="symposium.name"/></dt>
 								<dd>
-									<input type="text" placeholder="<spring:message code="member.enter_your_name"/>" class="ipt1" name="username" autocomplete="off" value="${apply.username }">
+									<input type="text" placeholder="<spring:message code="member.enter_your_name"/>" class="ipt1" name="username" autocomplete="off" value="<c:out value="${apply.username}"/>">
 									<p class="message error"><spring:message code="member.enter_your_name"/></p>
 								</dd>
 							</dl>
 							<dl>
 								<dt><spring:message code="member.affiliation"/></dt>
 								<dd>
-									<input type="text" placeholder="<spring:message code="member.enter_your_affiliation"/>" class="ipt1" name="classification" autocomplete="off" value="${apply.classification }">
+									<input type="text" placeholder="<spring:message code="member.enter_your_affiliation"/>" class="ipt1" name="classification" autocomplete="off" value="<c:out value="${apply.classification}"/>">
 									<p class="message error"><spring:message code="member.enter_your_affiliation"/></p>
 								</dd>
 							</dl>
 							<dl>
 								<dt><spring:message code="symposium.position"/></dt>
 								<dd>
-									<input type="text" placeholder="<spring:message code="member.enter_your_position"/>" class="ipt1" name="level" autocomplete="off" value="${apply.level }">
+									<input type="text" placeholder="<spring:message code="member.enter_your_position"/>" class="ipt1" name="level" autocomplete="off" value="<c:out value="${apply.level}"/>">
 									<p class="message error"><spring:message code="member.enter_your_position"/></p>
 								</dd>
 							</dl>
 							<dl class="company_tel">
 								<dt><spring:message code="symposium.tel"/></dt>
 								<dd>
-									<input type="text" placeholder="<spring:message code="symposium.tel.hint"/>" class="ipt1" name="telephone" autocomplete="off" value="${apply.telephone }">
+									<input type="text" placeholder="<spring:message code="symposium.tel.hint"/>" class="ipt1" name="telephone" autocomplete="off" value="<c:out value="${apply.telephone}"/>">
 								</dd>
 							</dl>
 							<dl class="email">
 								<dt><spring:message code="symposium.email"/></dt>
 								<dd>
-									<input type="text" placeholder="<spring:message code="member.enter_your_email"/>" class="ipt1" name="email" autocomplete="off" value="${apply.email }">
+									<input type="text" placeholder="<spring:message code="member.enter_your_email"/>" class="ipt1" name="email" autocomplete="off" value="<c:out value="${apply.email}"/>">
 									<span>@</span>
-									<input type="text" placeholder="<spring:message code="member.enter_your_domain"/>" class="ipt1" name="domain" autocomplete="off" value="${apply.domain }">
+									<input type="text" placeholder="<spring:message code="member.enter_your_domain"/>" class="ipt1" name="domain" autocomplete="off" value="<c:out value="${apply.domain}"/>">
 									<p class="message error"><spring:message code="member.enter_your_email"/></p>
 								</dd>
 							</dl>
@@ -271,12 +275,12 @@ function delButtonClick(button){
 										<ul id = "file_ul">
 											<c:if test = "${apply.fileId gt 0 }">
 												<li>
-													<span>${apply.filename }</span>
+													<span><c:out value="${apply.filename}"/></span>
 													<input type="button" value="${apply.fileId }" class="bt_del_file" text="삭제" onclick="javascript:delButtonClick(this);">
 												</li>
 											</c:if>
 										</ul>
-										<input id="fileupload" type="file" name="files[]" 
+										<input id="fileupload" type="file" name="files[]"
 											data-url="<c:url value="/upload/file"/>">
 									    <div id="progress_file">
 									        <div class="progress-bar" style="width: 0%;"></div>
@@ -293,7 +297,7 @@ function delButtonClick(button){
 						</form>
 					</div>
 				</div>
-			
+
 			</div>
 		</div>
 	</div>

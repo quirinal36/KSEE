@@ -25,4 +25,5 @@ public class Symposium extends Paging{
 	String applyFinish;
 	int viewCnt;
 	int sympType;
+	RegistrationStatus registrationStatus = RegistrationStatus.UNAVAILABLE;
 }

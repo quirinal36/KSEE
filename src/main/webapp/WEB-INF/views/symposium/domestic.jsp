@@ -1,14 +1,33 @@
 <%@page contentType="text/html" pageEncoding="utf-8"%>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
-<%@taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="su" uri="/WEB-INF/tlds/customTags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="symp" tagdir="/WEB-INF/tags" %>
 <html>
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <title>${title }</title>
 <c:import url="/inc/head"></c:import>
+<link rel="stylesheet" href="<c:url value='/resources/css/registration.css'/>">
+<script defer src="<c:url value='/resources/js/registration.js'/>"></script>
 <script type="text/javascript" src="<c:url value="/resources/js/list.js"/>"></script>
+<%-- 이미지에 인쇄된 일정이나 장소가 바뀌면 기존 DB 안내를 표시한다. --%>
+<c:set var="winterArtwork" value="${not empty featured and where eq 'domestic' and locale.language eq 'ko'
+		and featured.id eq 45 and (featured.registrationStatus eq 'UPCOMING' or featured.registrationStatus eq 'OPEN')
+		and featured.title eq '제20회 한국효소공학연구회 동계심포지엄' and featured.place eq '제주 썬호텔 3층 더볼룸'
+		and featured.startDate eq '2027-02-18' and featured.finishDate eq '2027-02-20'
+		and featured.applyStart eq '2026-12-16' and featured.applyFinish eq '2027-01-31'}"/>
+<c:if test="${winterArtwork}">
+	<style>
+		.symposium-poster { display: block; width: 90%; max-width: 1300px; margin: 24px auto 0; }
+		.symposium-poster picture, .symposium-poster img { display: block; width: 100%; height: auto; }
+		.symposium-poster:focus-visible { outline: 3px solid #325cb2; outline-offset: 4px; }
+		.symposium-poster + .board_list_typeB.symposium { margin-top: 24px; }
+		@media (max-width: 900px) {
+			.symposium-poster { width: calc(100% - 40px); max-width: 624px; }
+		}
+	</style>
+</c:if>
 </head>
 <body>
 <div id="wrap">
@@ -22,12 +41,32 @@
 				<c:param name="id">${curMenu.id }</c:param>
 			</c:import>
 			<div id="contentsPrint">
-            	<div class="symposium_title_img">
-	            	<a href="<c:url value="/symposium/domestic/view/38"/>">
-
-	            		<img src="/resources/img/contents/2024_symposium1.png" alt="2024 하계 심포지엄">
-	            	</a>
-            	</div>
+				<c:if test="${winterArtwork}">
+					<c:set var="winterImages" value="${pageContext.request.contextPath}/resources/img/symposium/winter-2027"/>
+					<a class="symposium-poster" href="<c:url value='/symposium/apply/${featured.id}'/>">
+						<picture>
+							<source media="(max-width: 900px)" width="624" height="337"
+								srcset="${winterImages}/card.png 1x, ${winterImages}/card@2x.png 2x">
+							<img width="1300" height="152" src="${winterImages}/banner.png"
+								srcset="${winterImages}/banner.png 1x, ${winterImages}/banner@2x.png 2x"
+								alt="제20회 한국효소공학연구회 동계심포지엄. 2027년 2월 18일~20일, 제주 썬호텔 3층 더볼룸. 사전등록은 한국 시간 2026년 12월 16일 00시부터 2027년 1월 31일까지. 사전등록 화면으로 이동">
+						</picture>
+					</a>
+				</c:if>
+				<c:if test="${not empty featured and not winterArtwork}">
+					<section class="registration-banner">
+						<div>
+							<h2><a href="<c:url value='/symposium/${where}/view/${featured.id}'/>">
+								<c:out value="${locale.language eq 'en' and not empty featured.title_en ? featured.title_en : featured.title}"/>
+							</a></h2>
+							<p><c:out value="${featured.startDate}"/> ~ <c:out value="${featured.finishDate}"/>
+								· <c:out value="${locale.language eq 'en' and not empty featured.place_en ? featured.place_en : featured.place}"/></p>
+						</div>
+						<div class="registration-action">
+							<symp:registration event="${featured}"/>
+						</div>
+					</section>
+				</c:if>
 				<div class="board_list board_list_typeB symposium">
 					<ul class="list">
 						<li class="head">
@@ -42,40 +81,16 @@
 								<div class="num">${paging.totalCount - (sts.index) - (paging.pageSize * (paging.pageNo-1))}</div>
 								<div class="title">
 									<a href="<c:url value="/symposium/${where }/view/${item.id }"/>">
-										<c:choose>
-											<c:when test="${locale.language eq 'en' }">
-												${item.title_en }
-											</c:when>
-											<c:otherwise>
-												${item.title }
-											</c:otherwise>
-										</c:choose>
+										<c:out value="${locale.language eq 'en' and not empty item.title_en ? item.title_en : item.title}"/>
 									</a>
 								</div>
-								<div class="period">${item.startDate } ~ ${item.finishDate}</div>
+								<div class="period"><c:out value="${item.startDate}"/> ~ <c:out value="${item.finishDate}"/></div>
 								<div class="place">
-									<c:choose>
-										<c:when test="${locale.language eq 'en' }">
-											${item.place_en }
-										</c:when>
-										<c:otherwise>
-											${item.place }
-										</c:otherwise>
-									</c:choose>
+									<c:out value="${locale.language eq 'en' and not empty item.place_en ? item.place_en : item.place}"/>
 								</div>
-	                            <div class="apply">
-	                            	<fmt:parseDate var="from" value="${item.applyStart }" pattern="yyyy-MM-dd"/>
-	                            	<fmt:parseDate var="to" value="${item.applyFinish }" pattern="yyyy-MM-dd"/>
-	                            	<fmt:parseDate var="now" value="${today }" pattern="yyyy-MM-dd"/>
-	                            	<c:choose>
-	                            		<c:when test="${now ge from and now le to }">
-		                            		<a href="<c:url value="/symposium/apply/${item.id }"/>" class="bt2 on"><spring:message code="symposium.attendant"/></a>
-		                            	</c:when>
-		                            	<c:otherwise>
-		                            		
-		                            	</c:otherwise>
-	                            	</c:choose>
-	                            </div>
+								<div class="apply">
+									<symp:registration event="${item}" compact="true"/>
+								</div>
 							</li>
 						</c:forEach>
 					</ul>

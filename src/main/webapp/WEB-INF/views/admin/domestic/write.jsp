@@ -14,7 +14,6 @@
 	<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />
 	<script type="text/javascript">
 	$(document).ready(function(){
-		// var end = moment();
 		var options = {
 				"opens": 'left',
 				"autoApply": true,
@@ -50,21 +49,23 @@
 				 }
 			};
 		
-		$('#symposium_date_btn').daterangepicker(
-				options
-		, function(start, end, label) {
-			$(".date_chk_symposium").find("input[name='startDate']").val(start.format('YYYY-MM-DD'));
-			$(".date_chk_symposium").find("input[name='finishDate']").val(end.format('YYYY-MM-DD'));
-			$(".date_chk_symposium").find("input[name='period']").val(start.format('YYYY-MM-DD') + ' ~ ' + end.format('YYYY-MM-DD'));
-		});
-		
-		$('#apply_date_btn').daterangepicker(
-				options
-		, function(start, end, label) {
-			$(".date_chk_apply").find("input[name='applyStart']").val(start.format('YYYY-MM-DD'));
-			$(".date_chk_apply").find("input[name='applyFinish']").val(end.format('YYYY-MM-DD'));
-			$(".date_chk_apply").find("input[name='period']").val(start.format('YYYY-MM-DD') + ' ~ ' + end.format('YYYY-MM-DD'));
-		});
+		function bindPeriod(button, startField, endField) {
+			var fields = $(button).closest(".date_chk");
+			var start = fields.find("input[name='" + startField + "']");
+			var end = fields.find("input[name='" + endField + "']");
+			var settings = $.extend(true, {}, options);
+			if (start.val() && end.val()) {
+				settings.startDate = start.val();
+				settings.endDate = end.val();
+			}
+			$(button).daterangepicker(settings).on("apply.daterangepicker", function(event, picker) {
+				start.val(picker.startDate.format("YYYY-MM-DD"));
+				end.val(picker.endDate.format("YYYY-MM-DD"));
+				fields.find("input[name='period']").val(start.val() + " ~ " + end.val());
+			});
+		}
+		bindPeriod("#symposium_date_btn", "startDate", "finishDate");
+		bindPeriod("#apply_date_btn", "applyStart", "applyFinish");
 	});
 	
 	function deleteSymposium(){
@@ -86,7 +87,7 @@
 	function updateSymposium(){
 		var url = $("input[name='updateUrl']").val();
 		if(confirm("수정하시겠습니까?")){
-			var param = $("form").serialize();
+			var param = $("#symposiumForm").serialize();
 			$.ajax({
 				url : url,
 				data : param,
@@ -96,7 +97,11 @@
 				if(json.result> 0){
 					alert("완료되었습니다.");
 					history.go(-1);
+				}else{
+					alert(json.msg);
 				}
+			}).fail(function(){
+				alert("학술대회를 수정하지 못했습니다. 다시 시도해 주세요.");
 			});
 		}
 	}
@@ -111,7 +116,7 @@
 			<div id="contentsPrint">
 				<div class="admin_title">학술대회 등록</div>
 				
-				<form action="<c:url value="/admin/${where }/write"/>" method="POST">
+				<form id="symposiumForm" action="<c:url value="/admin/${where }/write"/>" method="POST">
 					<input type="hidden" name="listUrl" value="${listUrl }"/>
 					<table class="tbl1">
 						<colgroup>
@@ -124,21 +129,21 @@
 							<tr>
 								<th>행사명</th>
 								<td>
-									<input type="text" placeholder="행사명 입력" class="w90 ipt2" name="title" value="${symposium.title }">
+									<input type="text" placeholder="행사명 입력" class="w90 ipt2" name="title" value="<c:out value='${symposium.title}'/>">
 								</td>
 								<th>장소</th>
 								<td>
-									<input type="text" placeholder="장소 입력" class="w90 ipt2" name="place" value="${symposium.place }">
+									<input type="text" placeholder="장소 입력" class="w90 ipt2" name="place" value="<c:out value='${symposium.place}'/>">
 								</td>
 							</tr>
 							<tr>
 								<th>행사명(영문)</th>
 								<td>
-									<input type="text" placeholder="행사명 입력" class="w90 ipt2" name="title_en" value="${symposium.title_en }">
+									<input type="text" placeholder="행사명 입력" class="w90 ipt2" name="title_en" value="<c:out value='${symposium.title_en}'/>">
 								</td>
 								<th>장소(영문)</th>
 								<td>
-									<input type="text" placeholder="장소 입력" class="w90 ipt2" name="place_en" value="${symposium.place_en }">
+									<input type="text" placeholder="장소 입력" class="w90 ipt2" name="place_en" value="<c:out value='${symposium.place_en}'/>">
 								</td>
 							</tr>
 							<tr>
@@ -163,6 +168,7 @@
 							</tr>
 						</tbody>
 					</table>
+					<p>접수 시작일 00시부터 종료일 다음 날 00시 전까지 신청할 수 있습니다. 한국 시간 기준입니다.</p>
 					<div class="bt_wrap mb-60">
 						<c:if test="${empty symposium }">
 							<a href="#:;" class="bt1 on" onclick="javascript:registSymposium();">등록</a>
