@@ -1,5 +1,7 @@
 package www.ksee.kr.vo;
 
+import java.util.List;
+
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -26,4 +28,7 @@ public class Symposium extends Paging{
 	int viewCnt;
 	int sympType;
 	RegistrationStatus registrationStatus = RegistrationStatus.UNAVAILABLE;
+	List<SymposiumPoster> posters;
+	// Distinguishes a form with every poster removed from a request without a poster section.
+	boolean postersSubmitted;
 }

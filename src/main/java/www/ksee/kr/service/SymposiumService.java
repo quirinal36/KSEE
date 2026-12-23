@@ -1,17 +1,23 @@
 package www.ksee.kr.service;
 
+import java.io.IOException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import www.ksee.kr.dao.SymposiumDAO;
+import www.ksee.kr.util.PosterFiles;
 import www.ksee.kr.vo.RegistrationStatus;
 import www.ksee.kr.vo.Symposium;
-import www.ksee.kr.vo.SymposiumDetail;
+import www.ksee.kr.vo.SymposiumPoster;
 import www.ksee.kr.vo.SymposiumTypes;
 
 @Component("symposiumService")
@@ -41,17 +47,69 @@ public class SymposiumService implements DataService<Symposium> {
 	}
 	
 	@Override
+	@Transactional
 	public int insert(Symposium input) {
-		return validDates(input) ? dao.insert(input) : 0;
+		if (!validDates(input)) return 0;
+		int result = dao.insert(input);
+		savePosters(input);
+		return result;
 	}
 
 	@Override
+	@Transactional
 	public int update(Symposium input) {
-		return validDates(input) ? dao.update(input) : 0;
+		if (!validDates(input)) return 0;
+		int result = dao.update(input);
+		if (result > 0) savePosters(input);
+		return result;
+	}
+
+	public List<SymposiumPoster> selectPosters(int symposiumId) {
+		return dao.selectPosters(symposiumId);
+	}
+
+	private void savePosters(Symposium event) {
+		if (!event.isPostersSubmitted()) return;
+		Map<String, SymposiumPoster> saved = dao.selectPosters(event.getId()).stream()
+				.collect(Collectors.toMap(SymposiumPoster::getName, Function.identity(), (first, second) -> first));
+		dao.deletePosters(event.getId());
+		if (event.getPosters() == null) return;
+		int order = 1;
+		for (SymposiumPoster poster : event.getPosters()) {
+			SymposiumPoster current = saved.get(poster.getName());
+			if (current != null) {
+				poster.setWidth(current.getWidth());
+				poster.setHeight(current.getHeight());
+			} else {
+				measure(poster);
+			}
+			poster.setDescription(description(poster.getDescription()));
+			poster.setDescription_en(description(poster.getDescription_en()));
+			poster.setSymposiumId(event.getId());
+			poster.setSortOrder(order++);
+			dao.insertPoster(poster);
+		}
+	}
+
+	private void measure(SymposiumPoster poster) {
+		try {
+			if (new PosterFiles().measure(poster)) return;
+		} catch (IOException ex) {
+			throw new IllegalArgumentException("포스터 이미지를 읽지 못했습니다. 다시 올려 주세요.", ex);
+		}
+		throw new IllegalArgumentException("포스터 이미지를 찾지 못했습니다. 다시 올려 주세요.");
+	}
+
+	private String description(String text) {
+		String value = text == null ? "" : text.trim();
+		if (value.length() > 300) throw new IllegalArgumentException("이미지 설명은 300자까지 입력할 수 있습니다.");
+		return value;
 	}
 
 	@Override
+	@Transactional
 	public int delete(Symposium input) {
+		dao.deletePosters(input.getId());
 		return dao.delete(input);
 	}
 

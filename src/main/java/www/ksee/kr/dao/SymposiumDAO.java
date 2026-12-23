@@ -7,7 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 import www.ksee.kr.vo.Symposium;
-import www.ksee.kr.vo.SymposiumDetail;
+import www.ksee.kr.vo.SymposiumPoster;
 import www.ksee.kr.vo.SymposiumTypes;
 
 @Repository("SymposiumDAO")
@@ -61,5 +61,14 @@ public class SymposiumDAO implements DataAccess<Symposium> {
 	}
 	public List<SymposiumTypes> selectSymposiumTypes(){
 		return sqlSession.selectList(namespace +".select_types");
+	}
+	public List<SymposiumPoster> selectPosters(int symposiumId) {
+		return sqlSession.selectList(namespace + ".select_posters", symposiumId);
+	}
+	public int insertPoster(SymposiumPoster poster) {
+		return sqlSession.insert(namespace + ".insert_poster", poster);
+	}
+	public int deletePosters(int symposiumId) {
+		return sqlSession.delete(namespace + ".delete_posters", symposiumId);
 	}
 }

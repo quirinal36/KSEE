@@ -117,6 +117,7 @@ public class AdminDomesticController extends KseeController{
 			symposium.setId(id.get());
 			symposium = sympService.selectOne(symposium);
 			mv.addObject("symposium", symposium);
+			mv.addObject("posters", sympService.selectPosters(id.get()));
 		}
 		if(where.equalsIgnoreCase("domestic")) {
 			mv.addObject("title", Symposium.DOMESTIC_TITLE);
@@ -143,14 +144,22 @@ public class AdminDomesticController extends KseeController{
 			symposium.setSympType(Symposium.SYMP_TYPE_INTERNATIONAL);
 		}
 		
-		int inserted = sympService.insert(symposium);
-		return saveResult(inserted > 0 ? symposium.getId() : 0);
+		try {
+			int inserted = sympService.insert(symposium);
+			return saveResult(inserted > 0 ? symposium.getId() : 0);
+		} catch (IllegalArgumentException ex) {
+			return new JSONObject().put("result", 0).put("msg", ex.getMessage()).toString();
+		}
 	}
 	@ResponseBody
 	@RequestMapping(value="/symposium/update/{id}", method = RequestMethod.POST, produces = "application/json; charset=utf8")
 	public String editSymposium(@PathVariable("id") Integer id, Symposium symposium) {
 		symposium.setId(id);
-		return saveResult(sympService.update(symposium));
+		try {
+			return saveResult(sympService.update(symposium));
+		} catch (IllegalArgumentException ex) {
+			return new JSONObject().put("result", 0).put("msg", ex.getMessage()).toString();
+		}
 	}
 
 	private String saveResult(int result) {

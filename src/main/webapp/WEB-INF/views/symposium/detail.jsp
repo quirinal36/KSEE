@@ -23,13 +23,12 @@
 				<c:param name="id">${curMenu.id }</c:param>
 			</c:import>
 			<div id="contentsPrint">
-				<c:set var="winterPosters" value="${where eq 'domestic' and symposium.id eq 45 and empty detailList}"/>
 				<div class="board_view symposium">
 					<div class="board_view_title">
 						<div class="title">
 							<c:out value="${locale.language eq 'en' and not empty symposium.title_en ? symposium.title_en : symposium.title}"/>
 						</div>
-						<div class="file">${winterPosters ? 3 : fn:length(photos)}</div>
+						<div class="file">${fn:length(posters) + fn:length(photos)}</div>
 						<div class="view">${symposium.viewCnt }</div>
 					</div>
 					<c:if test="${empty detailList}">
@@ -38,33 +37,29 @@
 							<dd><c:out value="${symposium.startDate}"/> ~ <c:out value="${symposium.finishDate}"/></dd>
 							<dt><spring:message code="symposium.place"/></dt>
 							<dd><c:out value="${locale.language eq 'en' and not empty symposium.place_en ? symposium.place_en : symposium.place}"/></dd>
-							<c:if test="${winterPosters}">
+							<c:if test="${not empty posters}">
 								<dt><spring:message code="symposium.attendant"/></dt>
 								<dd><symp:registration event="${symposium}" compact="true"/></dd>
 							</c:if>
 						</dl>
 					</c:if>
-					<c:if test="${winterPosters}">
-						<c:set var="posterDir" value="${pageContext.request.contextPath}/resources/img/symposium/winter-2027"/>
+					<c:if test="${not empty posters}">
+						<spring:message code="symposium.poster.open" var="posterOpen"/>
 						<div class="symposium-posters">
-							<a href="${posterDir}/poster_01-2240.webp" target="_blank" rel="noopener">
-								<img src="${posterDir}/poster_01-1120.webp" width="1120" height="1584" decoding="async"
-									srcset="${posterDir}/poster_01-1120.webp 1120w, ${posterDir}/poster_01-2240.webp 2240w"
-									sizes="(max-width: 800px) calc(100vw - 40px), (max-width: 1244px) 90vw, 1120px"
-									alt="<spring:message code='symposium.winter2027.poster'/>">
-							</a>
-							<a href="${posterDir}/time_table-2240.webp?v=20261223" target="_blank" rel="noopener">
-								<img src="${posterDir}/time_table-1120.webp?v=20261223" width="1120" height="1584" loading="lazy" decoding="async"
-									srcset="${posterDir}/time_table-1120.webp?v=20261223 1120w, ${posterDir}/time_table-2240.webp?v=20261223 2240w"
-									sizes="(max-width: 800px) calc(100vw - 40px), (max-width: 1244px) 90vw, 1120px"
-									alt="<spring:message code='symposium.winter2027.program'/>">
-							</a>
-							<a href="${posterDir}/info-2240.webp" target="_blank" rel="noopener">
-								<img src="${posterDir}/info-1120.webp" width="1120" height="1584" loading="lazy" decoding="async"
-									srcset="${posterDir}/info-1120.webp 1120w, ${posterDir}/info-2240.webp 2240w"
-									sizes="(max-width: 800px) calc(100vw - 40px), (max-width: 1244px) 90vw, 1120px"
-									alt="<spring:message code='symposium.winter2027.lodging'/>">
-							</a>
+							<c:forEach items="${posters}" var="poster" varStatus="sts">
+								<c:url value="${poster.smallUrl}" var="posterSmall"/>
+								<c:url value="${poster.largeUrl}" var="posterLarge"/>
+								<c:set var="posterText" value="${locale.language eq 'en' and not empty poster.description_en ? poster.description_en : poster.description}"/>
+								<c:if test="${empty posterText}">
+									<c:set var="posterText" value="${locale.language eq 'en' and not empty symposium.title_en ? symposium.title_en : symposium.title} ${sts.count}"/>
+								</c:if>
+								<a href="${posterLarge}" target="_blank" rel="noopener">
+									<img src="${posterSmall}" width="${poster.width}" height="${poster.height}" ${sts.first ? '' : 'loading="lazy"'} decoding="async"
+										srcset="${posterSmall} ${poster.smallWidth}w<c:if test="${poster.width gt poster.smallWidth}">, ${posterLarge} ${poster.width}w</c:if>"
+										sizes="(max-width: 800px) calc(100vw - 40px), (max-width: 1244px) 90vw, 1120px"
+										alt="<c:out value='${posterText}. ${posterOpen}'/>">
+								</a>
+							</c:forEach>
 						</div>
 					</c:if>
 					<c:if test="${not empty detailList}">

@@ -111,6 +111,7 @@ public class SymposiumController extends KseeController{
 		if (symposium == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
 		sympService.updateViewCnt(symposium);
 		mv.addObject("symposium", symposium);
+		mv.addObject("posters", sympService.selectPosters(id));
 
 		detail.setSymposiumId(symposium.getId());
 		detail.setLang(locale.toString());

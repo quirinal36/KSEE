@@ -102,4 +102,20 @@
 			id = #{id}
 		</where>
 	</delete>
+
+	<select id="select_posters" parameterType="int" resultType="www.ksee.kr.vo.SymposiumPoster">
+		SELECT symposiumId, sortOrder, name, width, height, description, description_en
+		FROM SymposiumPoster
+		WHERE symposiumId = #{symposiumId}
+		ORDER BY sortOrder
+	</select>
+	<insert id="insert_poster" parameterType="www.ksee.kr.vo.SymposiumPoster">
+		INSERT INTO SymposiumPoster
+			(symposiumId, sortOrder, name, width, height, description, description_en)
+		VALUES
+			(#{symposiumId}, #{sortOrder}, #{name}, #{width}, #{height}, #{description}, #{description_en})
+	</insert>
+	<delete id="delete_posters" parameterType="int">
+		DELETE FROM SymposiumPoster WHERE symposiumId = #{symposiumId}
+	</delete>
 </mapper>

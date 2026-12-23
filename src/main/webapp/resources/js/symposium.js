@@ -39,6 +39,7 @@ function fn_setAddr(){
 	});
 }
 function registSymposium(){
+	if (!posterForm.ready()) return false;
 	var url = $("#symposiumForm").attr("action");
 	var param = $("#symposiumForm").serialize();
 	var jsonObj = parse($("#symposiumForm").serializeArray());

@@ -6,11 +6,22 @@
 	<title>${title }</title>
 	<c:import url="/inc/head_admin"></c:import>
 	<style>
-		
+		#poster_edit > p { margin: 10px 0; font-size: 14px; }
+		#poster_list > li { display: flex; gap: 20px; align-items: center; padding: 15px 0; border-bottom: 1px solid #ddd; }
+		#poster_list .poster_no { width: 20px; text-align: center; }
+		#poster_list img { width: 110px; height: 155px; object-fit: contain; background: #eee; }
+		#poster_list .poster_text { flex: 1; }
+		#poster_list .poster_text label { display: block; margin-bottom: 8px; font-size: 14px; }
+		#poster_list .poster_text input { display: block; width: 100%; margin-top: 4px; }
+		#poster_edit button, .poster_file { display: inline-block; padding: 8px 12px; border: 1px solid #aaa; background: #fff; font-size: 14px; cursor: pointer; }
+		#poster_edit button:disabled { opacity: .35; cursor: default; }
+		.poster_file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+		.poster_file:focus-within, #poster_edit button:focus-visible { outline: 3px solid #325cb2; outline-offset: 2px; }
 	</style>
 	<script type="text/javascript" src="https://cdn.jsdelivr.net/momentjs/latest/moment.min.js"></script>
 	<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
 	<script type="text/javascript" src="<c:url value="/resources/js/symposium.js"/>"></script>
+	<script type="text/javascript" src="<c:url value="/resources/js/posterForm.js"/>"></script>
 	<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />
 	<script type="text/javascript">
 	$(document).ready(function(){
@@ -85,6 +96,7 @@
 	}
 	
 	function updateSymposium(){
+		if (!posterForm.ready()) return;
 		var url = $("input[name='updateUrl']").val();
 		if(confirm("수정하시겠습니까?")){
 			var param = $("#symposiumForm").serialize();
@@ -169,6 +181,52 @@
 						</tbody>
 					</table>
 					<p>접수 시작일 00시부터 종료일 다음 날 00시 전까지 신청할 수 있습니다. 한국 시간 기준입니다.</p>
+					<div class="admin_title" id="posters">포스터 이미지</div>
+					<div id="poster_edit" data-upload="<c:url value="/admin/symposium/poster"/>" data-context="${pageContext.request.contextPath}">
+						<input type="hidden" name="postersSubmitted" value="true"/>
+						<p>상세 페이지에 아래 순서대로 표시됩니다. 국문과 영문 화면에 같은 이미지를 사용합니다. RGB 색상의 JPG, PNG 파일을 올려 주세요.</p>
+						<ul id="poster_list">
+							<c:forEach items="${posters }" var="poster">
+								<li>
+									<span class="poster_no"></span>
+									<input type="hidden" data-field="name" value="<c:out value="${poster.name }"/>">
+									<img src="<c:url value="${poster.smallUrl }"/>" alt="">
+									<div class="poster_text">
+										<label>이미지 설명 (화면 낭독기용)<input type="text" class="ipt2" data-field="description" maxlength="300" value="<c:out value="${poster.description }"/>"></label>
+										<label>이미지 설명 (영문)<input type="text" class="ipt2" data-field="description_en" maxlength="300" value="<c:out value="${poster.description_en }"/>"></label>
+									</div>
+									<div>
+										<label class="poster_file">교체<input type="file" class="poster_replace" accept="image/jpeg,image/png"></label>
+										<button type="button" data-move="up" aria-label="위로">▲</button>
+										<button type="button" data-move="down" aria-label="아래로">▼</button>
+										<button type="button" class="poster_delete">삭제</button>
+									</div>
+								</li>
+							</c:forEach>
+						</ul>
+						<p id="poster_empty">등록된 이미지가 없습니다.</p>
+						<p>
+							<label class="poster_file">이미지 추가<input type="file" id="poster_add" accept="image/jpeg,image/png" multiple></label>
+							<span id="poster_status" role="status"></span>
+						</p>
+					</div>
+					<script type="text/template" id="poster_template">
+						<li>
+							<span class="poster_no"></span>
+							<input type="hidden" data-field="name">
+							<img alt="">
+							<div class="poster_text">
+								<label>이미지 설명 (화면 낭독기용)<input type="text" class="ipt2" data-field="description" maxlength="300"></label>
+								<label>이미지 설명 (영문)<input type="text" class="ipt2" data-field="description_en" maxlength="300"></label>
+							</div>
+							<div>
+								<label class="poster_file">교체<input type="file" class="poster_replace" accept="image/jpeg,image/png"></label>
+								<button type="button" data-move="up" aria-label="위로">▲</button>
+								<button type="button" data-move="down" aria-label="아래로">▼</button>
+								<button type="button" class="poster_delete">삭제</button>
+							</div>
+						</li>
+					</script>
 					<div class="bt_wrap mb-60">
 						<c:if test="${empty symposium }">
 							<a href="#:;" class="bt1 on" onclick="javascript:registSymposium();">등록</a>
