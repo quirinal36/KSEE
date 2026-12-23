@@ -9,60 +9,12 @@
 <c:import url="/inc/head"></c:import>
 <script type="text/javascript">
 $(document).ready(function(){
-	$('#fileupload').fileupload({
-    	imageCrop: true,
-        dataType: 'json',
-            error: function(){ alert('요청을 완료하지 못했습니다. 화면을 새로 열어 다시 시도해 주세요. / Request failed. Please reopen the form.'); },
-        done: function (e, data) {
-
-        	var file = data.result.file;
-
-        	$("#file_ul").empty();
-           	$("#file_ul").append(
-           		$("<li>").append(
-           			$("<span>").text(file.name)
-           		).append(
-           			$("<input>").attr("type","button").addClass("bt_del_file").attr("title","삭제")
-           				.attr("onclick", "delButtonClick(this);").val(file.id)
-           		)
-           	);
-        },
-        progressall: function (e, data) {
-            var progress = parseInt(data.loaded / data.total * 100, 10);
-
-            $('#progress_file .progress-bar').css(
-                'width',
-                progress + '%'
-            );
-            if(progress == 100){
-            	$('#progress_file .progress-bar').css('width','0%');
-            }
-        },
-
-        dropZone: $('#dropzone-file')
-    });
-
-	$("input[name='isSpeaker']").on('change', function(){
-		var isSpeaker = parseInt($(this).val()) == 1? true : false;
-		if(isSpeaker){
-			//$(".file").show();
-		}else{
-			//$(".file").hide();
-			$("#file_ul").empty();
-		}
+	$("input[name='isSpeaker']").on("change", function(){
+		if (this.value !== "1") $("#file_ul").empty();
 	});
-	$(".nationality .radio1").on('change', function(){
-		$(".nationality .radio1").each(function(i, item){
-			var value = parseInt($(item).val());
-			if(value == 4 && $(item).prop("checked")){
-				$("input[name='nationalCustom']").attr("disabled", false);
-				$("input[name='nationalCustom']").show();
-			}else {
-				$("input[name='nationalCustom']").val('');
-				$("input[name='nationalCustom']").attr("disabled", true);
-				$("input[name='nationalCustom']").hide();
-			}
-		});
+	$(".nationality .radio1").on("change", function(){
+		var custom = $("#national_chk4").prop("checked");
+		$("input[name=nationalCustom]").prop("disabled", !custom).toggle(custom);
 	});
 	$("input[name='telephone']").keyup(function(e){
 		if(e.keyCode >= 96 && e.keyCode <=105){
@@ -73,6 +25,10 @@ $(document).ready(function(){
 	});
 });
 function editSubmit(){
+	if ($("#fileupload").fileupload("active")) {
+		alert(jQuery.i18n.prop("board.edit.upload.wait"));
+		return false;
+	}
 	var url = $("#applyForm").attr("action");
 	var files = [];
 	$("#file_ul").find(".bt_del_file").each(function(i, item){
@@ -121,6 +77,7 @@ function editSubmit(){
 	}
 
 	if(confirm(jQuery.i18n.prop("symposium.to_register"))){
+		$("#submit").prop("disabled", true);
 		$.ajax({
 			url : url,
 			data: param,
@@ -132,22 +89,14 @@ function editSubmit(){
 				window.location.replace(json.move);
             } else { alert(json.msg || "저장에 실패했습니다.");
 			}
-		});
+		}).always(function(){ $("#submit").prop("disabled", false); });
 	}
-}
-function delButtonClick(button){
-	var id = $(button).val();
-	$(".bt_del_file").each(function(index, item){
-		if(id == $(item).val()){
-			$(item).parent().remove();
-			return;
-		}
-	});
 }
 </script>
 <script src="<c:url value="/resources/js/jquery.ui.widget.js"/>"></script>
 <script src="<c:url value="/resources/js/jquery.iframe-transport.js"/>"></script>
 <script src="<c:url value="/resources/js/jquery.fileupload.js"/>"></script>
+<script src="<c:url value="/resources/js/applyFile.js"/>"></script>
 <script src="<c:url value="/resources/js/bootstrap.min.js"/>"></script>
 </head>
 <body>

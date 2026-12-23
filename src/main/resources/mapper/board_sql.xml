@@ -13,25 +13,53 @@
 		)
 		values
 		(
-			'${title}',
-			'${title_en}',
-			'${content}',
-			${writer},
-			${boardType}
+			#{title},
+			#{title_en},
+			#{content},
+			#{writer},
+			#{boardType}
 		)
 	</insert>
 	<update id="update" parameterType="board">
 		UPDATE Board
-		<set>
-			viewCount = ${viewCount},
-			title = '${title}',
-			title_en = '${title_en}',
-			content = '${content}'
-		</set>
-		<where>
-			id=${id}
-		</where>
+		SET title = #{title}, title_en = #{title_en}, content = #{content}
+		WHERE id = #{id} AND writer = #{writer}
 	</update>
+	<update id="incrementViewCount" parameterType="int">
+		UPDATE Board SET viewCount = viewCount + 1 WHERE id = #{id}
+	</update>
+	<sql id="availableUploads">
+		WHERE (boardId IS NULL OR boardId = 0) AND uploader = #{board.writer}
+		AND id IN
+		<foreach collection="ids" item="id" open="(" separator="," close=")">
+			#{id}
+		</foreach>
+	</sql>
+	<update id="attachPictures">
+		UPDATE PhotoInfo SET boardId = #{board.id}
+		<include refid="availableUploads"/>
+	</update>
+	<update id="attachFiles">
+		UPDATE FileInfo SET boardId = #{board.id}
+		<include refid="availableUploads"/>
+	</update>
+	<sql id="listFilter">
+		<where>
+			<choose>
+				<when test="boardType eq 7">board.boardType IN (1, 2, 3, 4, 5)</when>
+				<otherwise>board.boardType = #{boardType}</otherwise>
+			</choose>
+			<choose>
+				<when test="language eq 'en'">AND LENGTH(board.title_en) &gt; 0</when>
+				<otherwise>AND LENGTH(board.title) &gt; 0</otherwise>
+			</choose>
+			<if test="query != null and query != ''">
+				AND (board.title LIKE CONCAT('%', #{query}, '%')
+					<if test="language eq 'en'">OR board.title_en LIKE CONCAT('%', #{query}, '%')</if>
+					OR board.content LIKE CONCAT('%', #{query}, '%'))
+			</if>
+		</where>
+	</sql>
 	<select id="select" parameterType="board" resultType="board">
 		SELECT 
 			board.*,
@@ -43,68 +71,14 @@
 			usr.username AS writerName
 		FROM 
 			Board board LEFT JOIN users usr ON (board.writer = usr.id)
-		<where>
-			<choose>
-				<when test="boardType eq 7">
-					(
-						board.boardType = 1 or
-						board.boardType = 2 or
-						board.boardType = 3 or
-						board.boardType = 4 or
-						board.boardType = 5
-					) 
-				</when>
-				<otherwise>
-					board.boardType = ${boardType}
-				</otherwise>
-			</choose>
-			<if test="query != ''">
-			and 
-				(
-				board.title like '%${query}%'
-				or
-				board.content like '%${query}%'
-				)
-			</if>
-			<choose>
-				<when test="language eq 'en'">
-					and LENGTH(board.title_en) <![CDATA[ > ]]> 0
-				</when>
-				<otherwise>
-					and LENGTH(board.title) <![CDATA[ > ]]> 0
-				</otherwise>
-			</choose>
-		</where>
-		order by board.id desc
-		LIMIT ${from}, ${pageSize}
+		<include refid="listFilter"/>
+		ORDER BY board.id DESC
+		LIMIT #{from}, #{pageSize}
 	</select>
-	
 	<select id="count" parameterType="board" resultType="int">
-		SELECT COUNT(*) FROM Board
-		<where>
-			<choose>
-				<when test="boardType eq 7">
-					boardType = 1 or
-					boardType = 2 or
-					boardType = 3 or
-					boardType = 4 or
-					boardType = 5
-				</when>
-				<otherwise>
-					boardType = ${boardType}
-				</otherwise>
-			</choose>
-			<choose>
-				<when test="language eq 'en'">
-					and LENGTH(title_en) <![CDATA[ > ]]> 0
-				</when>
-				<otherwise>
-					and LENGTH(title) <![CDATA[ > ]]> 0
-				</otherwise>
-			</choose>
-		</where>
+		SELECT COUNT(*) FROM Board board
+		<include refid="listFilter"/>
 	</select>
-	
 	<select id="selectOne" parameterType="board" resultType="board">
 		SELECT 
 			board.*,
@@ -112,14 +86,14 @@
 		FROM 
 			Board board LEFT JOIN users usr ON (board.writer = usr.id)
 		<where>
-			board.id = ${id}
+			board.id = #{id}
 		</where>
 	</select>
 	
 	<delete id="delete" parameterType="board">
 		DELETE FROM Board
 		<where>
-			id = ${id}		
+			id = #{id}
 		</where>
 	</delete>
 </mapper>

@@ -1,6 +1,8 @@
 package www.ksee.kr.dao;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,12 +59,21 @@ public class SymposiumDetailDAO implements DataAccess<SymposiumDetail> {
 	public String selectTypeTitle(SymposiumDetail input) {
 		return sqlSession.selectOne(namespace +".select_type_title", input);
 	}
-	public int updatePhotos(List<PhotoInfo> list) {
-		return sqlSession.update(namespace +".update_photos", list);
+	public int attachPhoto(SymposiumDetail detail, int id) {
+		return sqlSession.update(namespace + ".attachPhoto", photoParams(detail, id));
 	}
-	public int deletePhotos(List<PhotoInfo> list) {
-		return sqlSession.delete(namespace +".delete_photos", list);
+
+	public void detachPhoto(SymposiumDetail detail, int id) {
+		sqlSession.update(namespace + ".detachPhoto", photoParams(detail, id));
 	}
+
+	private Map<String, Object> photoParams(SymposiumDetail detail, int id) {
+		Map<String, Object> params = new HashMap<>();
+		params.put("detail", detail);
+		params.put("id", id);
+		return params;
+	}
+
 	public List<PhotoInfo> selectPhotos(SymposiumDetail input){
 		return sqlSession.selectList(namespace +".select_photos", input);
 	}

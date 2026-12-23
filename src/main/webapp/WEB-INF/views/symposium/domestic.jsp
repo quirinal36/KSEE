@@ -110,7 +110,7 @@
 							</c:otherwise>
 						</c:choose>
 						<a href="javascript:pageGo(${paging.nextPageNo})" class="bt next">다음 페이지로 가기</a>
-						<a href="javascript:pageGo(${paging.endPageNo})" class="bt last">마지막 페이지로 가기</a>
+						<a href="javascript:pageGo(${paging.finalPageNo})" class="bt last">마지막 페이지로 가기</a>
 					</div>
 				</div>
 			</div>

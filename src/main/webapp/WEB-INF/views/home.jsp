@@ -38,7 +38,7 @@
 			<div class="board_search">
 				<div class="search_ipt">
 					<form action="<c:url value="/search"/>" method="get">
-						<input type="text" name="query" placeholder="<spring:message code="inc.header.query" text="inc.header.query"/>">
+						<input type="text" name="query" value="<c:out value="${paging.query}"/>" placeholder="<spring:message code="inc.header.query" text="inc.header.query"/>">
 						<input type="submit" value="<spring:message code="comm.search" text="comm.search"/>">
 					</form>
 				</div>
@@ -46,7 +46,7 @@
 			<div id="contentsPrint">
 				<div class="search_result_message">
 					<c:if test="${not empty paging.query }">
-						<p><span>“${paging.query }”</span></p>
+						<p><span>“<c:out value="${paging.query}"/>”</span></p>
 					</c:if>
 				</div>
 				<c:forEach items="${boardList }" var="list" varStatus="sts">
@@ -88,7 +88,7 @@
 								</c:when>
 								<c:otherwise>
 									<li class="noItem">
-										<div>검색결과가 없습니다.</div>
+										<div><spring:message code="comm.no_result"/></div>
 									</li>
 								</c:otherwise>
 							</c:choose>

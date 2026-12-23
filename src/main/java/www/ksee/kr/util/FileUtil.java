@@ -68,14 +68,15 @@ public class FileUtil {
 		
 		// 저장된 원본파일로부터 BufferedImage 객체를 생성합니다.
 		// File originFile = new File(filePath);
-		BufferedImage srcImg = ImageIO.read(input); 
+		BufferedImage srcImg = ImageIO.read(input);
+		if (srcImg == null) throw new IOException("Unsupported image format");
 		// 썸네일의 너비와 높이 입니다. 
 		// 원본 이미지의 너비와 높이 입니다. 
 		int ow = srcImg.getWidth(); 
 		int oh = srcImg.getHeight(); 
 		// 원본 너비를 기준으로 하여 썸네일의 비율로 높이를 계산합니다. 
 		int nw = ow; 
-		int nh = (ow * dh) / dw; 
+		int nh = Math.max(1, (ow * dh) / dw);
 		// 계산된 높이가 원본보다 높다면 crop이 안되므로 
 		// 원본 높이를 기준으로 썸네일의 비율로 너비를 계산합니다. 
 		if(nh > oh) { 
@@ -89,7 +90,7 @@ public class FileUtil {
 
 		String destFilename = input.getName();
 		File destFile = new File(input.getParent() + "/" + destFilename);
-		ImageIO.write(destImg, ext, destFile);
+		if (!ImageIO.write(destImg, ext, destFile)) throw new IOException("Unsupported image extension");
 		
 		return (int)destFile.length();
 	}

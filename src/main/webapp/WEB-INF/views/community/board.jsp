@@ -25,15 +25,15 @@
 				<div class="board_search">
 					<div class="search_ipt">
 						<form action="<c:url value="${listUrl }"/>">
-							<input type="text" name="query" placeholder="<spring:message code="inc.header.query" text="inc.header.query"/>" value="${paging.query }" autocomplete="off" />
-							<input type="hidden" name="pageNo" value="${paging.pageNo }"/>
+							<input type="text" name="query" placeholder="<spring:message code="inc.header.query" text="inc.header.query"/>" value="<c:out value="${paging.query}"/>" autocomplete="off" />
+
 							<input type="button" value="검색" onclick="search(this.form);">
 						</form>
 					</div>
 				</div>
 				<div class="search_result_message">
 					<c:if test="${not empty paging.query }">
-						<p><span>“${paging.query }”</span></p>
+						<p><span>“<c:out value="${paging.query}"/>”</span></p>
 					</c:if>
 				</div>
 				<div class="board_list board_list_typeB">
@@ -53,15 +53,15 @@
 									<a href="<c:url value="${viewUrl }${item.id }"/>">
 										<c:choose>
 											<c:when test="${locale.language eq 'en' }">
-												${item.title_en }
+												<c:out value="${item.title_en }"/>
 											</c:when>
 											<c:otherwise>
-												${item.title }
+												<c:out value="${item.title }"/>
 											</c:otherwise>
 										</c:choose>
 										<c:if test="${item.replyCnt > 0 }">(${item.replyCnt })</c:if></a>
 								</div>
-								<div class="writer">${item.writerName }</div>
+								<div class="writer"><c:out value="${item.writerName }"/></div>
 								<div class="date">
 									<fmt:formatDate value="${item.wdate}" pattern="yyyy-MM-dd" />
 								</div>
@@ -69,6 +69,9 @@
 								<div class="view">${item.viewCount }</div>
 							</li>
 						</c:forEach>
+						<c:if test="${empty list}">
+							<li class="noItem"><div><spring:message code="comm.no_result"/></div></li>
+						</c:if>
 						
 					</ul>
 					<div class="page">
@@ -87,7 +90,7 @@
 							</c:otherwise>
 						</c:choose>
 						<a href="javascript:pageGo(${paging.nextPageNo})" class="bt next">다음 페이지로 가기</a>
-						<a href="javascript:pageGo(${paging.endPageNo})" class="bt last">마지막 페이지로 가기</a>
+						<a href="javascript:pageGo(${paging.finalPageNo})" class="bt last">마지막 페이지로 가기</a>
 					</div>
 					<div class="bt_wrap">
 						<input type="hidden" name="write_url" value="${writeUrl }">

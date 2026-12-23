@@ -44,37 +44,25 @@
 			id = #{id}
 		</where> 
 	</update>
-	<select id="count" parameterType="symposium" resultType="int">
-		SELECT COUNT(*)
-		FROM Symposium
-		<where>
-			sympType = #{sympType}
-			<if test="query != null and query != ''">
-				and title like CONCAT('%', #{query}, '%')
-			</if>
-		</where>
-	</select>
-	
-	<select id="select" parameterType="symposium" resultType="symposium">
-		SELECT *
-		FROM Symposium
+	<sql id="listFilter">
 		<where>
 			<choose>
-				<when test ="sympType eq 3">
-					(
-						sympType = 1 or
-						sympType = 2
-					)
-				</when>
-				<otherwise>
-					sympType = #{sympType}
-				</otherwise> 
+				<when test="sympType eq 3">sympType IN (1, 2)</when>
+				<otherwise>sympType = #{sympType}</otherwise>
 			</choose>
 			<if test="query != null and query != ''">
-				and title like CONCAT('%', #{query}, '%')
+				AND (title LIKE CONCAT('%', #{query}, '%') OR title_en LIKE CONCAT('%', #{query}, '%'))
 			</if>
 		</where>
-		ORDER BY startDate DESC
+	</sql>
+	<select id="count" parameterType="symposium" resultType="int">
+		SELECT COUNT(*) FROM Symposium
+		<include refid="listFilter"/>
+	</select>
+	<select id="select" parameterType="symposium" resultType="symposium">
+		SELECT * FROM Symposium
+		<include refid="listFilter"/>
+		ORDER BY startDate DESC, id DESC
 		LIMIT #{from}, #{pageSize}
 	</select>
 	

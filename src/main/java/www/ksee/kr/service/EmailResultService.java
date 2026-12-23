@@ -14,8 +14,7 @@ public class EmailResultService implements DataService<EmailResult> {
 	EmailResultDAO dao;
 	@Override
 	public int insert(EmailResult input) {
-		// TODO Auto-generated method stub
-		return 0;
+		return dao.insert(input);
 	}
 	public int insert(List<EmailResult> list) {
 		return dao.insert(list);
@@ -40,20 +39,17 @@ public class EmailResultService implements DataService<EmailResult> {
 
 	@Override
 	public List<EmailResult> select(EmailResult input) {
-		// TODO Auto-generated method stub
-		return null;
+		return dao.select(input);
 	}
 
 	@Override
 	public EmailResult selectOne(EmailResult input) {
-		// TODO Auto-generated method stub
-		return null;
+		return dao.selectOne(input);
 	}
 
 	@Override
 	public int count(EmailResult input) {
-		// TODO Auto-generated method stub
-		return 0;
+		return dao.count(input);
 	}
 
 }

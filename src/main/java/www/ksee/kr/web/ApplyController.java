@@ -40,13 +40,13 @@ public class ApplyController extends KseeController{
 
 		Symposium dome = new Symposium();
 		dome.setSympType(Symposium.SYMP_TYPE_DOMESTIC);
-		dome.setTotalCount(sympService.count(dome));
+		dome.setPageSize(Math.max(1, sympService.count(dome)));
 		List<Symposium> domeList = sympService.select(dome);
 		mv.addObject("domeList", domeList);
 
 		Symposium inter = new Symposium();
 		inter.setSympType(Symposium.SYMP_TYPE_INTERNATIONAL);
-		inter.setTotalCount(sympService.count(inter));
+		inter.setPageSize(Math.max(1, sympService.count(inter)));
 		List<Symposium> interList = sympService.select(inter);
 		mv.addObject("interList", interList);
 

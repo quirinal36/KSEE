@@ -1,17 +1,14 @@
 package www.ksee.kr.web;
 
 import java.io.File;
-import java.io.IOException;
-import java.net.URLDecoder;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 
 import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,8 +17,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.ModelAndView;
 
-import www.ksee.kr.Config;
-import www.ksee.kr.service.BoardService;
 import www.ksee.kr.util.FileUtil;
 import www.ksee.kr.vo.Board;
 import www.ksee.kr.vo.FileInfo;
@@ -31,8 +26,6 @@ import www.ksee.kr.vo.UserVO;
 @RequestMapping(value = "/board")
 @Controller
 public class BoardController extends KseeController{
-	@Autowired
-	BoardService boardService;
 	
 	@RequestMapping(value = "/board_edit")
 	public ModelAndView getBoardEditView(ModelAndView mv) {
@@ -54,8 +47,13 @@ public class BoardController extends KseeController{
 	 * @return
 	 */
 	@ResponseBody
-	@RequestMapping(value="/delete/{id}", method= {RequestMethod.GET, RequestMethod.POST})
-	public String editBoard (@PathVariable(value="id", required = true)Integer id, HttpServletResponse response) {
+	@RequestMapping(value="/delete/{id}", method=RequestMethod.POST)
+	public String deleteBoard(@PathVariable("id") Integer id, HttpServletRequest request) {
+		Board current = boardService.selectOne(Board.newInstance(id));
+		UserVO user = getUser();
+		if (current == null || user == null || (current.getWriter() != user.getId() && !isAdmin(request))) {
+			return new JSONObject().put("result", 0).toString();
+		}
 		List<PhotoInfo> photoList = photoInfoService.select(PhotoInfo.newInstance(id));
 		List<FileInfo> fileList = fileInfoService.select(FileInfo.newInstance(id));
 		
@@ -94,79 +92,35 @@ public class BoardController extends KseeController{
 		return json.toString();
 	}
 			
-	/**
-	 * 글 수정하기
-	 * 
-	 * @param board
-	 * @param response
-	 * @param pictures
-	 * @param files
-	 * @param request
-	 * @return
-	 * @throws IOException
-	 */
 	@ResponseBody
-	@RequestMapping(value="/editBoard", method= {RequestMethod.GET, RequestMethod.POST})
-	public String editBoard (Board board, HttpServletResponse response,
-			@RequestParam(value="pictures", required = false)String pictures,
-			@RequestParam(value="files", required = false)String files,
-			HttpServletRequest request) throws IOException {
+	@RequestMapping(value="/editBoard", method=RequestMethod.POST)
+	public String editBoard(Board board,
+			@RequestParam(value="pictures", defaultValue="") Set<Integer> pictures,
+			@RequestParam(value="files", defaultValue="") Set<Integer> files,
+			@RequestParam(value="removedPictures", defaultValue="") Set<Integer> removedPictures,
+			@RequestParam(value="removedFiles", defaultValue="") Set<Integer> removedFiles) {
 		UserVO user = getUser();
-		board.setWriter(user.getId());
-		int result = boardService.update(board);
-		FileUtil fileUtil = new FileUtil();
-		if(result > 0 && board.getId()>0) {
-			if(pictures.length() > 0) {
-				photoInfoService.update(fileUtil.parsePhotoInfo(pictures.split(","), board.getId()));
-			}
-			if(files.length() > 0) {
-				fileInfoService.update(fileUtil.parseFileInfo(files.split(","), board.getId()));
-			}
+		if (user == null || user.getId() <= 0 || board.getId() <= 0) {
+			return new JSONObject().put("result", 0).toString();
 		}
-		
-		JSONObject json = new JSONObject();
-		json.put("result", result);
-		return json.toString();
+		board.setWriter(user.getId());
+		int result = boardService.edit(board, pictures, files, removedPictures, removedFiles);
+		return new JSONObject().put("result", result).toString();
 	}
-	/**
-	 * 새글 작성
-	 * 
-	 * @param board
-	 * @param response
-	 * @param pictures
-	 * @param files
-	 * @param request
-	 * @return
-	 * @throws IOException
-	 */
 	@ResponseBody
-	@RequestMapping(value="/insertBoard", method= {RequestMethod.GET, RequestMethod.POST})
-	public String writeBoard (Board board, HttpServletResponse response,
-			@RequestParam(value="pictures")String pictures,
-			@RequestParam(value="files")String files,
-			HttpServletRequest request) throws IOException {
+	@RequestMapping(value="/insertBoard", method=RequestMethod.POST)
+	public String writeBoard(Board board,
+			@RequestParam(value="pictures", defaultValue="") Set<Integer> pictures,
+			@RequestParam(value="files", defaultValue="") Set<Integer> files,
+			HttpServletRequest request) {
 		UserVO user = getUser();
-		board.setWriter(user.getId());
-//		logger.info(board.getContent());
-//		board.setContent(URLDecoder.decode(board.getContent(), Config.ENCODING));
-		logger.info(board.toString());
-		
-		int result = boardService.insert(board);
-		FileUtil fileUtil = new FileUtil();
-		
-		if(result > 0 && board.getId()>0) {
-			if(pictures.length() > 0) {
-				photoInfoService.update(fileUtil.parsePhotoInfo(pictures.split(","), board.getId()));
-			}
-			if(files.length() > 0) {
-				fileInfoService.update(fileUtil.parseFileInfo(files.split(","), board.getId()));
-			}
+		if (user == null || user.getId() <= 0 || board.getBoardType() < Board.TYPE_NOTICE
+				|| board.getBoardType() > Board.TYPE_FREE
+				|| (board.getBoardType() == Board.TYPE_NOTICE && !isAdmin(request))) {
+			return new JSONObject().put("result", 0).toString();
 		}
-		
-		JSONObject json = new JSONObject();
-		json.put("result", result);
-		return json.toString();
+		board.setWriter(user.getId());
+		int result = boardService.create(board, pictures, files);
+		return new JSONObject().put("result", result).toString();
 	}
-	
-	
 }

@@ -23,7 +23,7 @@
 					<div class="admin_title">${title }</div>
 					<div class="admin_search">
 						<form action="<c:url value="/admin/${where }/"/>">
-							<input type="text" placeholder="검색어를 입력하세요." name="query" value="${paging.query }">
+							<input type="text" placeholder="검색어를 입력하세요." name="query" value="<c:out value="${paging.query}"/>">
 							<input type="submit" value="검색">
 						</form>
 					</div>
@@ -73,7 +73,7 @@
 							</c:otherwise>
 						</c:choose>
 						<a href="javascript:pageGo(${paging.nextPageNo})" class="bt next">다음 페이지로 가기</a>
-						<a href="javascript:pageGo(${paging.endPageNo})" class="bt last">마지막 페이지로 가기</a>
+						<a href="javascript:pageGo(${paging.finalPageNo})" class="bt last">마지막 페이지로 가기</a>
 					</div>
 					<div class="bt_wrap">
 						<a href="<c:url value="/admin/${where }/write"/>" class="bt1 on">등록</a>

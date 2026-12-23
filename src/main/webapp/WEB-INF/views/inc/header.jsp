@@ -8,9 +8,17 @@ function searchAll(){
 	var query = $(".search_ipt_all").find("input[name='query']").val();
 	var url = $(".search_ipt_all").find("input[name='search_url']").val();
 	
-	window.location.replace(url +"?query="+ encodeURI(query));
+	window.location.replace(url +"?query="+ encodeURIComponent(query));
 }
 $(document).ready(function(){
+	$("a.language").each(function() {
+		var current = new URL(window.location.href);
+		var lang = new URL(this.href).searchParams.get("lang");
+		if (lang) {
+			current.searchParams.set("lang", lang);
+			this.href = current.href;
+		}
+	});
 	$(".search_ipt_all").find("input[name='query']").keyup(function(e){
 		if(e.keyCode == 13){
 			searchAll();

@@ -23,29 +23,14 @@
 				<div class="mail_wrap">
 					<table class="tbl1">
 						<tbody>
-							<tr>
-								<th>보내는 사람</th>
-								<td>한국효소공학연구회(admin@ksee.kr)</td>
-							</tr>
-							<tr>
-								<th>받는 사람</th>
-								<td>유단아(with_i5@nate.com), 유단아(with_i5@naver.com), 유단아(with_i5@daum.net)</td>
-							</tr>
-							<tr class="title">
-								<th>제목</th>
-								<td>한국효소공학연구회입니다.</td>
-							</tr>
-							<tr class="cont">
-								<td colspan="2">안녕하세요. 효소공학연구회입니다.</td>
-							</tr>
-							<tr>
-								<th>첨부파일</th>
-								<td><a href="파일다운로드링크">인사말.png</a></td>
-							</tr>
+							<tr><th>제목</th><td><c:out value="${sent.title}"/></td></tr>
+							<tr><th>수신 대상</th><td><c:out value="${sent.receiver}"/></td></tr>
+							<tr><th>요청 일시</th><td><fmt:formatDate value="${sent.wdate}" pattern="yyyy-MM-dd HH:mm:ss"/></td></tr>
+							<tr><th>요청 상태</th><td>${sent.response ge 200 and sent.response lt 300 ? '접수' : (sent.response eq 0 ? '결과 미확인' : '실패')} (${sent.response})</td></tr>
 						</tbody>
 					</table>
 					<div class="bt_wrap">
-						<a href="#" class="bt1 on">목록</a>
+						<a href="<c:url value="/admin/members/mail/sent/list"/>" class="bt1 on">목록</a>
 					</div>
 				</div>
 			</div>

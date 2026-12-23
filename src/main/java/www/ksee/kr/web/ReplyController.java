@@ -40,6 +40,7 @@ public class ReplyController extends KseeController{
 	public String update(Reply reply, HttpServletRequest request) {
 		JSONObject json = new JSONObject();
 		if(isLoginedUser(request)) {
+			reply.setWriter(getUser().getId());
 			json.put("result", service.update(reply));
 		}else {
 			json.put("result", -1);
@@ -50,9 +51,11 @@ public class ReplyController extends KseeController{
 	
 	@ResponseBody
 	@RequestMapping(value="/delete", method = RequestMethod.POST, produces = "application/json; charset=utf8")
-	public String delete(Reply reply) {
+	public String delete(Reply reply, HttpServletRequest request) {
 		JSONObject json = new JSONObject();
 		
+		if (!isLoginedUser(request)) return json.put("result", -1).toString();
+		reply.setWriter(getUser().getId());
 		json.put("result", service.delete(reply));
 		
 		return json.toString();

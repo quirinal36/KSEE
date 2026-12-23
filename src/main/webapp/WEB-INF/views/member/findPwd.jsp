@@ -12,8 +12,8 @@ function sendEmail(button){
 	$(button).removeClass("on");
 	$(button).attr("disabled", true);
 	
-	var url = $("form").attr("action");
-	var param = $("form").serialize();
+	var url = $("#requestResetForm").attr("action");
+	var param = $("#requestResetForm").serialize();
 	
 	$.ajax({
 		url : url,
@@ -25,7 +25,7 @@ function sendEmail(button){
 		
 		if(json.result > 0){
 			$("#result_msg p").text(json.msg);
-			$("form").hide();
+			$("#requestResetForm").hide();
 			$("#result_msg").show();
 		}else if(json.result == 0){
 			$(".email").show();
@@ -40,10 +40,9 @@ function sendEmail(button){
 			$(button).addClass("on");
 			$(button).attr("disabled", false);
 		}
-	}).fail(function(xhr, status, error){
-		
-	}).always(function(xhr, status){
-		
+	}).fail(function(){
+		$(".email").text(jQuery.i18n.prop("member.find.password.failed")).show();
+		$(button).addClass("on").prop("disabled", false);
 	});
 }
 </script>
@@ -62,7 +61,7 @@ function sendEmail(button){
 				<!-- 비밀번호 찾기 -->
 				<div class="member member_form1">
 					<div class="paper">
-						<form action="<c:url value="/member/findPwd/submit"/>" method="POST">
+						<form id="requestResetForm" action="<c:url value="/member/findPwd/submit"/>" method="POST">
 							<dl>
 								<dt><spring:message code="member.id" text="member.id"></spring:message></dt>
 								<dd>

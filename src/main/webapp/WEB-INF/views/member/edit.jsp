@@ -12,7 +12,7 @@
 $(document).ready(function(){
 	$("#submit").on('click', function(){
 		
-		var result = validate($("form").serializeArray());
+		var result = validate($("#profileForm").serializeArray());
 		if(result == true){
 			if(jscd.browser.indexOf('msie') != -1  ){
 				if(confirm(jQuery.i18n.prop("symposium.edit_confirm"))){
@@ -36,8 +36,8 @@ $(document).ready(function(){
 	});
 });
 function submitEdit(){
-	var url = $("form").attr("action");
-	var param = $("form").serialize();
+	var url = $("#profileForm").attr("action");
+	var param = $("#profileForm").serialize();
 	
 	$.ajax({
 		url : url,
@@ -48,11 +48,11 @@ function submitEdit(){
 		if(json.result > 0){
 			var redirectUrl = $("input[name='myinfo-url']").val();
 			location.replace(redirectUrl);
+		} else {
+			alert(jQuery.i18n.prop("board.edit.submit.failed"));
 		}
-	}).fail(function(xhr, status, error){
-		
-	}).always(function(xhr, status){
-		
+	}).fail(function(){
+		alert(jQuery.i18n.prop("board.edit.submit.failed"));
 	});
 }		
 function fn_setAddr(){
@@ -85,7 +85,7 @@ function fn_setAddr(){
 				</div>
 			</div>
 			<div id="contentsPrint">
-				<form action="<c:url value="/member/edit"/>" method="post">
+				<form id="profileForm" action="<c:url value="/member/edit"/>" method="post">
 					<!-- 회원가입 - 내 정보 수정 -->
 					<div class="member member_form1">
 						<div class="paper">
@@ -95,26 +95,26 @@ function fn_setAddr(){
 									<ul class="chk_wrap">
 										<c:if test="${user.user_role eq 1 }">
 											<li>
-												<input type="radio" id="member_chk0" class="radio1" value="1" name="member_chk"
+												<input type="radio" id="member_chk0" class="radio1" value="1" name="user_role" <c:if test="${user.user_role eq 1}">disabled</c:if>
 													<c:if test="${user.user_role eq 1 }">checked</c:if>
 												>
 												<label for="member_chk0"><spring:message code="member.admin" text="member.admin"></spring:message></label>
 											</li>
 										</c:if>
 										<li>
-											<input type="radio" id="member_chk1" class="radio1" value="2" name="member_chk"
+											<input type="radio" id="member_chk1" class="radio1" value="2" name="user_role" <c:if test="${user.user_role eq 1}">disabled</c:if>
 												<c:if test="${user.user_role eq 2 }">checked</c:if>
 											>
 											<label for="member_chk1"><spring:message code="member.student" text="member.student"></spring:message></label>
 										</li>
 										<li>
-											<input type="radio" id="member_chk2" class="radio1" value="3" name="member_chk"
+											<input type="radio" id="member_chk2" class="radio1" value="3" name="user_role" <c:if test="${user.user_role eq 1}">disabled</c:if>
 												<c:if test="${user.user_role eq 3 }">checked</c:if>
 											>
 											<label for="member_chk2"><spring:message code="member.general" text="member.general"></spring:message></label>
 										</li>
 										<li>
-											<input type="radio" id="member_chk3" class="radio1" value="4" name="member_chk"
+											<input type="radio" id="member_chk3" class="radio1" value="4" name="user_role" <c:if test="${user.user_role eq 1}">disabled</c:if>
 												<c:if test="${user.user_role eq 4 }">checked</c:if>
 											>
 											<label for="member_chk3"><spring:message code="member.corporate" text="member.corporate"></spring:message></label>
@@ -133,14 +133,14 @@ function fn_setAddr(){
 							<dl>
 								<dt><spring:message code="member.affiliation" text="member.affiliation"></spring:message></dt>
 								<dd>
-									<input type="text" placeholder="<spring:message code="member.enter_your_affiliation" text="member.enter_your_affiliation"></spring:message>" value="${user.classification }" class="ipt1" name="classification">
+									<input type="text" placeholder="<spring:message code="member.enter_your_affiliation" text="member.enter_your_affiliation"></spring:message>" value="<c:out value="${user.classification }"/>" class="ipt1" name="classification">
 									<p class="message error"><spring:message code="member.enter_your_affiliation" text="member.enter_your_affiliation"></spring:message></p>
 								</dd>
 							</dl>
 							<dl>
 								<dt><spring:message code="member.position" text="member.position"></spring:message></dt>
 								<dd>
-									<input type="text" placeholder="<spring:message code="member.enter_your_position" text="member.enter_your_position"></spring:message>" value="${user.level }" class="ipt1" name="level">
+									<input type="text" placeholder="<spring:message code="member.enter_your_position" text="member.enter_your_position"></spring:message>" value="<c:out value="${user.level }"/>" class="ipt1" name="level">
 									<p class="message error"><spring:message code="member.enter_your_position" text="member.enter_your_position"></spring:message></p>
 								</dd>
 							</dl>
@@ -148,28 +148,28 @@ function fn_setAddr(){
 								<dt><spring:message code="member.work_address" text="member.work_address"></spring:message></dt>
 								<dd>
 									<input type="button" value="<spring:message code="member.find_address" text="member.find_address"></spring:message>" class="bt2" onclick="javascript:fn_setAddr()">
-									<input type="text" placeholder="<spring:message code="member.address" text="member.address"></spring:message>" value="${user.address }" class="mt-10 ipt1" name="address">
-									<input type="text" placeholder="<spring:message code="member.rest_address" text="member.rest_address"></spring:message>" value="${user.addressDetail }" class="mt-10 ipt1" name="addressDetail">
+									<input type="text" placeholder="<spring:message code="member.address" text="member.address"></spring:message>" value="<c:out value="${user.address }"/>" class="mt-10 ipt1" name="address">
+									<input type="text" placeholder="<spring:message code="member.rest_address" text="member.rest_address"></spring:message>" value="<c:out value="${user.addressDetail }"/>" class="mt-10 ipt1" name="addressDetail">
 									<p class="message error"><spring:message code="member.enter_your_address2" text="member.enter_your_address2"></spring:message></p>
 								</dd>
 							</dl>
 							<dl>
 								<dt><spring:message code="member.tel" text="member.tel"></spring:message></dt>
 								<dd>
-									<input type="text" placeholder="<spring:message code="member.tel" text="member.tel"></spring:message>" value="${user.phone }" class="ipt1" name="phone">
+									<input type="text" placeholder="<spring:message code="member.tel" text="member.tel"></spring:message>" value="<c:out value="${user.phone }"/>" class="ipt1" name="phone">
 									<p class="message error"><spring:message code="member.enter_your_num" text="member.enter_your_num"></spring:message></p>
 								</dd>
 							</dl>
 							<dl class="email">
 								<dt><spring:message code="member.email" text="member.email"></spring:message></dt>
 								<dd>
-									<input type="text" placeholder="<spring:message code="member.email" text="member.email"></spring:message>" value="${user.email }" class="ipt1" name="email">
+									<input type="text" placeholder="<spring:message code="member.email" text="member.email"></spring:message>" value="<c:out value="${user.email }"/>" class="ipt1" name="email">
 									<span>@</span>
-								 	<input type="text" placeholder="<spring:message code="member.domain" text="member.domain"></spring:message>" value="${user.domain }" class="ipt1" name="domain">
+									<input type="text" placeholder="<spring:message code="member.domain" text="member.domain"></spring:message>" value="<c:out value="${user.domain }"/>" class="ipt1" name="domain">
 									<p class="message error"><spring:message code="member.enter_your_email" text="member.enter_your_email"></spring:message></p>
 								</dd>
 							</dl>
-							<input type="hidden" value="${user.id }" name="id"/>
+							<input type="hidden" value="<c:out value="${user.id }"/>" name="id"/>
 							<input type="hidden" value="<c:url value="/member/myinfo"/>" name="myinfo-url"/>
 							<input type="button" value="<spring:message code="member.edit_complete" text="member.edit_complete"></spring:message>" class="bt3 on" id="submit">
 						</div>

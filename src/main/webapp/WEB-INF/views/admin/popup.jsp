@@ -72,7 +72,7 @@ function deletePopup(id){
 						<c:forEach items="${list }" var="item" varStatus="sts">
 							<tr id="${item.id}">
 								<td>${sts.count }</td>
-								<td>${item.popupTitle }</td>
+								<td><c:out value="${item.popupTitle}"/></td>
 								<td>${item.startDate } ~ ${item.finishDate }</td>
 								<td>
 									<input type="button" value="수정" class="bt2 on" onclick="javascript:edit('${item.id}')">

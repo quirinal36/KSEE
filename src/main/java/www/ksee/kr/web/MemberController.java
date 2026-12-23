@@ -5,8 +5,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -29,15 +27,11 @@ import com.sendgrid.SendGridException;
 
 import www.ksee.kr.vo.EmailToken;
 import www.ksee.kr.service.RecaptchaService;
-import www.ksee.kr.service.TokenService;
 import www.ksee.kr.vo.UserVO;
 
 @RequestMapping("/member")
 @Controller
 public class MemberController extends KseeController{
-	
-	@Autowired
-	private TokenService tokenService;
 	
 	@Autowired
 	private RecaptchaService recaptchaService;
@@ -61,21 +55,14 @@ public class MemberController extends KseeController{
 	@RequestMapping(value= {"/signup", "/signup/{complete}"}, method = RequestMethod.GET)
 	public ModelAndView getSignupView(ModelAndView mv,
 			HttpServletRequest request, @PathVariable(value="complete")Optional<String> complete) {
-		if(isLoginedUser(request)) {
-			mv.setViewName("redirect:/");
-		}else {
-			final String currentUrl = "/member/signup";
-			mv.addObject("curMenu", getCurMenus(currentUrl));
-			mv.addObject("title", "회원가입");
-			mv.addObject("recaptchaSiteKey", recaptchaService.getSiteKey());
-			
-			if(isLoginedUser(request) && complete.isPresent()) {
-				logger.info("afterSignup present");
-				mv.addObject("afterSignup", complete.get());
-			}
-			
-			mv.setViewName("/member/signup");
-		}
+		boolean loggedIn = isLoginedUser(request);
+		boolean completed = loggedIn && "complete".equals(complete.orElse(""));
+		if (loggedIn && !completed) return new ModelAndView("redirect:/");
+		mv.addObject("curMenu", getCurMenus("/member/signup"));
+		mv.addObject("title", "회원가입");
+		if (completed) mv.addObject("afterSignup", "complete");
+		else mv.addObject("recaptchaSiteKey", recaptchaService.getSiteKey());
+		mv.setViewName("/member/signup");
 		return mv;
 	}
 	
@@ -92,6 +79,9 @@ public class MemberController extends KseeController{
 		final String inputPwd = user.getPassword();
 		JSONObject json = new JSONObject();
 		
+		if (user.getUser_role() < UserVO.ROLE_STUDENT || user.getUser_role() > UserVO.ROLE_COMPANY) {
+			return json.put("result", -1).toString();
+		}
 		// reCAPTCHA 검증
 		String clientIp = recaptchaService.getClientIp(request);
 		boolean isRecaptchaValid = recaptchaService.verifyRecaptcha(recaptchaResponse, clientIp);
@@ -107,7 +97,10 @@ public class MemberController extends KseeController{
 			json.put("result", result);
 			// 회원가입 직후 로그인
 			login(user.getLogin(), inputPwd, request);
-		}catch(NullPointerException e) {
+		} catch (org.springframework.dao.DuplicateKeyException e) {
+			json.put("result", -1);
+			json.put("message", messageSource.getMessage("member.signup.exist", null, locale));
+		} catch (NullPointerException e) {
 			json.put("result", -1);
 		}
 		
@@ -196,32 +189,20 @@ public class MemberController extends KseeController{
 			if(fullEmail(selectedUser).equals(user.getEmail())) {
 				EmailToken resetToken = EmailToken.newInstance(selectedUser.getId(), UUID.randomUUID().toString());
 				resetToken.setIsPwd(EmailToken.IS_PWD);
-				resetToken.setUserId(selectedUser.getId());
-				int result = tokenService.insert(resetToken);
-				if(result > 0) {
-					final String baseUrl = getBaseUrl(request);
-					final String subject = messageSource.getMessage("member.find.email_title", null, locale);
+				json.put("result", 0);
+				json.put("msg", messageSource.getMessage("member.find.password.failed", null, locale));
+				if (tokenService.insert(resetToken) > 0) {
 					try {
-						resetToken.sendEmail(baseUrl, subject, selectedUser, resetToken, locale);
-						json.put("result", result);
-					} catch (IOException e) {
-						e.printStackTrace();
-					} catch (SendGridException e) {
-						e.printStackTrace();
+						String subject = messageSource.getMessage("member.find.email_title", null, locale);
+						sendResetLink(resetToken, getBaseUrl(request), subject, selectedUser, locale);
+						String msg = messageSource.getMessage("member.find.password.submit", null, locale);
+						json.put("msg", msg.replace("{email}", user.getEmail()));
+						json.put("result", 1);
+					} catch (IOException | SendGridException e) {
+						tokenService.delete(resetToken);
+						logger.warning("Password reset email could not be sent");
 					}
 				}
-		
-				String msg = messageSource.getMessage("member.find.password.submit", null, locale);
-				
-				final String regex = "\\{(email)\\}";
-				Pattern pattern = Pattern.compile(regex);
-				Matcher matcher = pattern.matcher(msg);
-				if (matcher.find()) {
-					// 사용자 email
-					msg = msg.replace(matcher.group(0), user.getEmail());
-				}
-				json.put("msg", msg);
-				json.put("result", 1);
 			}else {
 				json.put("result", 0);
 				json.put("msg", messageSource.getMessage("member.find_pwd.email_not_matched", null, locale));
@@ -229,6 +210,11 @@ public class MemberController extends KseeController{
 		}
 		return json.toString();
 	}
+	void sendResetLink(EmailToken link, String url, String subject, UserVO user, Locale locale)
+			throws IOException, SendGridException {
+		link.sendEmail(url, subject, user, link, locale);
+	}
+
 	@RequestMapping(value="/validate/token")
 	public ModelAndView getValidateTokenView(ModelAndView mv, 
 			EmailToken emailToken, HttpServletRequest request) {
@@ -237,15 +223,11 @@ public class MemberController extends KseeController{
 		mv.addObject("curMenu", getCurMenus(currentUrl));
 		mv.addObject("title", "비밀번호변경");
 		
-		EmailToken selectedToken = tokenService.selectOne(emailToken);
-		if(selectedToken.getId() > 0) {
-			boolean isValid = selectedToken.isValidToken(emailToken.getToken());
-			
-			if(isValid) {
-				UserVO user = userService.selectOne(UserVO.newInstanse(emailToken.getUserId()));
-				mv.addObject("user", user);
-			}
+		if (tokenService.validResetLink(emailToken)) {
+			mv.addObject("user", UserVO.newInstanse(emailToken.getUserId()));
+			mv.addObject("resetToken", emailToken.getToken());
 		}
+		mv.setViewName("/member/validate/token");
 		return mv;
 	}
 	/**
@@ -275,18 +257,20 @@ public class MemberController extends KseeController{
 			HttpServletResponse response, @PathVariable("userId")Optional<Integer>userId) {
 		JSONObject json = new JSONObject();
 		
-		if(userId.isPresent()) {
-			UserVO cUser = UserVO.newInstanse(userId.get());
-			cUser.setPassword(user.getPassword());
-			int result = userService.update(cUser);
+		if (user.getPassword() == null || user.getPassword().length() < 6
+				|| !user.getPassword().equals(user.getPassword_confirm())) {
+			json.put("result", 0);
+			json.put("message", messageSource.getMessage("member.password_not_match", null, locale));
+		} else if (userId.isPresent()) {
+			int result = tokenService.resetPassword(userId.get(), request.getParameter("resetToken"), user.getPassword());
 			json.put("result", result);
-			if(result > 0) {
-				tokenService.delete(EmailToken.newInstance(user.getId()));
+			if (result == 0) {
+				json.put("message", messageSource.getMessage("member.new_pwd.expired_token", null, locale));
 			}
-		}else if(isLoginedUser(request)) {
-			UserVO loginedUser = getUser();
-			loginedUser.setPassword(user.getPassword());
-			json.put("result", userService.update(loginedUser));
+		} else if (isLoginedUser(request)) {
+			UserVO current = UserVO.newInstanse(getUser().getId());
+			current.setPassword(user.getPassword());
+			json.put("result", userService.update(current));
 		}else {
 			json.put("result", 0);
 			json.put("message", messageSource.getMessage("member.please_login", null, locale));
@@ -316,6 +300,14 @@ public class MemberController extends KseeController{
 	@RequestMapping(value="/edit", method = RequestMethod.POST)
 	public String postEditInfo(UserVO user) {
 		JSONObject json = new JSONObject();
+		UserVO current = getUser();
+		if (current == null || current.getId() <= 0) return json.put("result", 0).toString();
+		user.setId(current.getId());
+		user.setPassword(null);
+		if (current.getUser_role() == UserVO.ROLE_ADMIN || user.getUser_role() < UserVO.ROLE_STUDENT
+				|| user.getUser_role() > UserVO.ROLE_COMPANY) {
+			user.setUser_role(current.getUser_role());
+		}
 		int result = userService.update(user);
 		json.put("result", result);
 		return json.toString();

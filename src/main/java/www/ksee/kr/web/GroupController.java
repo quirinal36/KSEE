@@ -7,6 +7,7 @@ import java.util.Locale;
 import javax.servlet.http.HttpServletRequest;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -63,6 +64,7 @@ public class GroupController extends KseeController {
 			@PathVariable(value="name", required=true)String name,
 			Locale locale) {
 		BoardInfo boardInfo = BoardInfo.init().get(name);
+		if (boardInfo == null) return notFound();
 		
 		final String currentUrl = boardInfo.getCurrentUrl();
 		mv.addObject("curMenu", getCurMenus(currentUrl));
@@ -103,8 +105,7 @@ public class GroupController extends KseeController {
 
 		pattern = pattern.replace("####",buffer.toString());
 
-		String msg = input.replaceAll(pattern,"");
-		logger.info(msg);
+		String msg = input == null ? "" : input.replaceAll(pattern,"");
 		
 		return msg;
 	}
@@ -120,6 +121,7 @@ public class GroupController extends KseeController {
 			@PathVariable(value="name", required=true)String name) {
 		
 		BoardInfo boardInfo = BoardInfo.init().get(name);
+		if (boardInfo == null) return notFound();
 		final String currentUrl = boardInfo.getCurrentUrl();
 
 		mv.addObject("opengraph-api", Config.OPENGRAPH_API);
@@ -147,6 +149,7 @@ public class GroupController extends KseeController {
 			@PathVariable(value="name", required=true)String name,
 			Locale locale) {
 		BoardInfo boardInfo = BoardInfo.init().get(name);
+		if (boardInfo == null) return notFound();
 		
 		boolean isLogined = isLoginedUser(request);
 		if(isLogined) {
@@ -157,9 +160,10 @@ public class GroupController extends KseeController {
 		mv.addObject("curMenu", getCurMenus(currentUrl));
 		mv.addObject("title", boardInfo.getTitle());
 		
-		Board board= boardService.selectOne(Board.newInstance(id));
+		Board board = boardService.selectOne(Board.newInstance(id));
+		if (board == null) return notFound();
 		board.setViewCount(board.getViewCount() + 1);
-		boardService.update(board);
+		boardService.incrementViewCount(id);
 		List<FileInfo> fileList = fileInfoService.select(FileInfo.newInstance(id));
 		List<PhotoInfo> photoList = photoInfoService.select(PhotoInfo.newInstance(id));
 		
@@ -193,6 +197,7 @@ public class GroupController extends KseeController {
 			@PathVariable(value="id", required = true)Integer id,
 			@PathVariable(value="name", required=true)String name) {
 		BoardInfo boardInfo = BoardInfo.init().get(name);
+		if (boardInfo == null) return notFound();
 		if(isLoginedUser(request)) {
 			UserVO user = getUser();
 			mv.addObject("user", user);
@@ -201,27 +206,26 @@ public class GroupController extends KseeController {
 			mv.addObject("curMenu", getCurMenus(currentUrl));
 			mv.addObject("title", boardInfo.getTitle());
 			
-			Board board= boardService.selectOne(Board.newInstance(id));
-			try {
-				if(user.getId() == board.getWriter()) {
-					List<FileInfo> fileList = fileInfoService.select(FileInfo.newInstance(id));
-					List<PhotoInfo> photoList = photoInfoService.select(PhotoInfo.newInstance(id));
-					
-					mv.addObject("fileList", fileList);
-					mv.addObject("photoList", photoList);
-					mv.addObject("board", board);
-					mv.addObject("detailUrl", currentUrl+"/view/"+board.getId());
-					mv.setViewName(boardInfo.getEditViewName());	
-				}else {
-					mv.setViewName("redirect:/member/login");
-				}
-			}catch(NullPointerException e) {
-				e.printStackTrace();
-				mv.setViewName("redirect:/group/"+name);
+			Board board = boardService.selectOne(Board.newInstance(id));
+			if (board == null) return notFound();
+			if (user != null && user.getId() == board.getWriter()) {
+				mv.addObject("fileList", fileInfoService.select(FileInfo.newInstance(id)));
+				mv.addObject("photoList", photoInfoService.select(PhotoInfo.newInstance(id)));
+				mv.addObject("board", board);
+				mv.addObject("detailUrl", currentUrl + "/view/" + board.getId());
+				mv.setViewName(boardInfo.getEditViewName());
+			} else {
+				mv.setViewName("redirect:/member/login");
 			}
 		}else {
 			mv.setViewName("redirect:/member/login");
 		}
 		return mv;
+	}
+
+	private ModelAndView notFound() {
+		ModelAndView result = new ModelAndView("/error/404");
+		result.setStatus(HttpStatus.NOT_FOUND);
+		return result;
 	}
 }

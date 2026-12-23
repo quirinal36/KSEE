@@ -1,0 +1,150 @@
+﻿운영 GET 요청 경로와 조건,HTTP 상태,응답 바이트,이동 경로,오프라인 초기화,해석
+/,200,29729,,확인,
+/?lang=en_US,200,22288,,확인,
+/about/,200,21299,,확인,
+/about/?lang=en_US,200,19887,,확인,
+/about/greet,200,21309,,확인,
+/about/greet?lang=en_US,200,19897,,확인,
+/about/history,200,21072,,확인,
+/about/history?lang=en_US,200,18460,,확인,
+/about/member,200,20081,,확인,
+/about/member?lang=en_US,200,17239,,확인,
+/about/term,200,33187,,확인,
+/about/term?lang=en_US,500,14101,,,"운영 재현, 수정본에서 공개 데이터로 본문과 메뉴 렌더링 확인"
+/admin/,302,0,/member/login,,로그인으로 이동
+/admin/apply/list/45,302,0,/member/login,,로그인으로 이동
+/admin/domestic/,302,0,/member/login,,로그인으로 이동
+/admin/international/,302,0,/member/login,,로그인으로 이동
+/admin/members/,302,0,/member/login,,로그인으로 이동
+/admin/members/mail/sent/list,302,0,/member/login,,로그인으로 이동
+/admin/page/,302,0,/member/login,,로그인으로 이동
+/admin/popup/,302,0,/member/login,,로그인으로 이동
+/board/board_edit,200,5085,,,
+/board/board_view,200,17327,,,
+/community/,302,0,/group/free,,대표 목록으로 이동
+/community/?lang=en_US,302,0,/group/free,,대표 목록으로 이동
+/company,200,14619,,,
+/docs,200,17699,,확인,
+/docs/admin,200,17708,,확인,
+/docs/architecture,200,17729,,확인,
+/docs/board-comment,200,17732,,확인,
+/docs/chatbot,200,17714,,확인,
+/docs/content/admin,200,3002,,,문서 본문 및 브라우저 표시 확인
+/docs/content/architecture,200,2375,,,문서 본문 및 브라우저 표시 확인
+/docs/content/board-comment,200,2267,,,문서 본문 및 브라우저 표시 확인
+/docs/content/chatbot,200,2717,,,문서 본문 및 브라우저 표시 확인
+/docs/content/file-image,200,1870,,,문서 본문 및 브라우저 표시 확인
+/docs/content/member,200,2827,,,문서 본문 및 브라우저 표시 확인
+/docs/content/overview,200,1833,,,문서 본문 및 브라우저 표시 확인
+/docs/content/public-content,200,2210,,,문서 본문 및 브라우저 표시 확인
+/docs/content/route-catalog,200,2251,,,문서 본문 및 브라우저 표시 확인
+/docs/content/symposium-application,200,2771,,,문서 본문 및 브라우저 표시 확인
+/docs/file-image,200,17723,,확인,
+/docs/member,200,17711,,확인,
+/docs/overview,200,17717,,확인,
+/docs/public-content,200,17735,,확인,
+/docs/route-catalog,200,17732,,확인,
+/docs/symposium-application,200,17756,,확인,
+/docs?lang=en_US,200,15193,,확인,
+/group/,302,0,/group/notice,,대표 목록으로 이동
+/group/?lang=en_US,302,0,/group/notice,,대표 목록으로 이동
+/group/free,200,21877,,확인,
+/group/free/view/173,200,22220,,확인,
+/group/free/write/,200,26614,,확인,"공개 작성 폼 응답, 권한 판정 및 저장 성공과 구분"
+/group/free?lang=en_US,200,16979,,확인,
+/group/free?query=%EB%8F%99%EA%B3%84,200,20053,,확인,
+/group/free?query=KSEE-TEST-NO-MATCH-1221,200,19629,,확인,검색 결과가 없을 때 쪽수 계산도 확인 대상
+/group/free?query=symposium,200,19601,,확인,
+/group/member,200,24714,,확인,
+/group/member/write/,200,27161,,확인,"공개 작성 폼 응답, 권한 판정 및 저장 성공과 구분"
+/group/member?lang=en_US,500,14111,,,"운영 재현, 수정본에서 공개 데이터로 본문과 메뉴 렌더링 확인"
+/group/member?query=%EB%8F%99%EA%B3%84,200,19735,,확인,
+/group/member?query=KSEE-TEST-NO-MATCH-1221,200,19769,,확인,검색 결과가 없을 때 쪽수 계산도 확인 대상
+/group/member?query=symposium,200,19741,,확인,
+/group/news,200,54650,,확인,
+/group/news/view/198,200,25228,,확인,
+/group/news/write/,200,27155,,확인,"공개 작성 폼 응답, 권한 판정 및 저장 성공과 구분"
+/group/news?lang=en_US,200,52827,,확인,
+/group/news?query=%EB%8F%99%EA%B3%84,200,20005,,확인,
+/group/news?query=KSEE-TEST-NO-MATCH-1221,200,20039,,확인,검색 결과가 없을 때 쪽수 계산도 확인 대상
+/group/news?query=symposium,200,20011,,확인,
+/group/notice,200,28834,,확인,
+/group/notice/?lang=en_US&pageNo=2,200,17136,,,
+/group/notice/edit/274,302,0,/member/login,,로그인으로 이동
+/group/notice/view/274,200,24461,,확인,
+/group/notice/write/,200,27161,,확인,"공개 작성 폼 응답, 권한 판정 및 저장 성공과 구분"
+/group/notice?lang=en_US,200,17134,,확인,
+/group/notice?pageNo=2,200,27873,,확인,
+/group/notice?pageNo=2&query=%EB%8F%99%EA%B3%84,200,19919,,확인,
+/group/notice?query=%EB%8F%99%EA%B3%84,200,28178,,확인,
+/group/notice?query=KSEE-TEST-NO-MATCH-1221,200,19953,,확인,검색 결과가 없을 때 쪽수 계산도 확인 대상
+/group/notice?query=symposium,200,19925,,확인,
+/group/speaker,200,20300,,확인,
+/group/speaker/write/,200,27418,,확인,"공개 작성 폼 응답, 권한 판정 및 저장 성공과 구분"
+/group/speaker?lang=en_US,500,14113,,,"운영 재현, 수정본에서 공개 데이터로 본문과 메뉴 렌더링 확인"
+/group/speaker?query=%EB%8F%99%EA%B3%84,200,20353,,확인,
+/group/speaker?query=KSEE-TEST-NO-MATCH-1221,200,20387,,확인,검색 결과가 없을 때 쪽수 계산도 확인 대상
+/group/speaker?query=symposium,200,20359,,확인,
+/inc/privacy,200,9667,,,
+/inc/term,200,14451,,,
+/information,200,4335,,,
+/links,200,390,,확인,
+/links?lang=en_US,200,390,,확인,
+/member/edit,302,0,/member/login,,로그인으로 이동
+/member/findId,200,17781,,확인,
+/member/findId?lang=en_US,200,15240,,확인,
+/member/findPwd,200,18580,,확인,
+/member/findPwd?lang=en_US,200,15974,,확인,
+/member/isAdmin,200,16,,,
+/member/isLogin,200,16,,,
+/member/login,200,17238,,확인,
+/member/login?lang=en_US,200,14694,,확인,
+/member/myinfo,302,0,/member/login,,로그인으로 이동
+/member/newPwd,200,19038,,,
+/member/signup,200,48331,,확인,
+/member/signup/complete,200,48349,,,비로그인 상태에서 요청
+/member/signup?lang=en_US,200,45729,,확인,
+/notice,200,5336,,,
+/picture,200,4086,,,
+/properties/messages.properties,200,38547,,,
+/properties/messages_en.properties,200,0,,,"중간 언어 파일은 빈 응답, 기본 및 지역 언어 파일은 내용 있음"
+/properties/messages_en_US.properties,200,26427,,,
+/properties/messages_ko.properties,200,0,,,"중간 언어 파일은 빈 응답, 기본 및 지역 언어 파일은 내용 있음"
+/properties/messages_ko_KR.properties,200,40653,,,
+/resources/css/docs-chatbot-portal.css,200,669,,,
+/resources/css/docs-chatbot.css,200,4116,,,
+/resources/css/docs.css,200,2360,,,
+/resources/js/docs-chatbot.js,200,8328,,,
+/resources/js/docs.js,200,4387,,,
+/seSkin,200,98778,,확인,
+/search,200,42556,,확인,
+/search?lang=en_US,200,31188,,확인,
+/search?query=%EB%8F%99%EA%B3%84,200,30769,,확인,
+/search?query=KSEE-TEST-NO-MATCH-1221,200,21498,,확인,
+/search?query=symposium,200,21484,,확인,
+/smart_editor2_inputarea,200,213,,확인,
+/smart_editor2_inputarea_ie8,200,381,,,
+/symposium/,200,26185,,확인,
+/symposium/?lang=en_US,200,22844,,확인,
+/symposium/apply/45,200,28299,,확인,
+/symposium/apply/45?lang=en_US,200,25614,,확인,
+/symposium/apply/search,200,25425,,확인,
+/symposium/apply/search?lang=en_US,응답 중단,,,,"운영 재현, 수정본에서 공개 데이터로 본문과 메뉴 렌더링 확인"
+/symposium/domestic,200,26201,,확인,
+/symposium/domestic/view/45,200,21696,,확인,
+/symposium/domestic/view/45?lang=en_US,200,19127,,확인,
+/symposium/domestic?lang=en_US,200,22860,,확인,
+/symposium/domestic?pageNo=2,200,24726,,확인,
+/symposium/domestic?query=%EB%8F%99%EA%B3%84,200,26122,,확인,
+/symposium/domestic?query=KSEE-TEST-NO-MATCH-1221,200,19710,,확인,
+/symposium/domestic?query=symposium,200,19710,,확인,
+/symposium/international,200,21261,,확인,
+/symposium/international?lang=en_US,200,18749,,확인,
+/symposium/international?lang=en_US&pageNo=2,200,18749,,,
+/symposium/international?query=%EB%8F%99%EA%B3%84,200,19737,,확인,
+/symposium/international?query=KSEE-TEST-NO-MATCH-1221,200,19737,,확인,
+/symposium/international?query=symposium,200,19737,,확인,
+/term/email,200,18590,,확인,
+/term/email?lang=en_US,200,16096,,확인,
+/term/privacy,200,26004,,확인,
+/term/privacy?lang=en_US,200,23508,,확인,

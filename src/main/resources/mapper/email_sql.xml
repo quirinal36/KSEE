@@ -7,22 +7,24 @@
 		(
 			receiver,
 			response,
-			title
+			title,
+			wdate
 		)
 		VALUES
 		<foreach collection="list" item="item" open="(" separator="),(" close=")">
-			'${item.receiver}',
-			${item.response},
-			'${item.title}'
+			#{item.receiver},
+			#{item.response},
+			#{item.title}, CURRENT_TIMESTAMP
 		</foreach>
 	</insert>
-	<select id="select" parameterType="emailResult">
-		SELECT * FROM
-		EmailResult
-		<where>
-		
-		</where>
-		order by id desc
-		LIMIT ${from}, ${pageSize}
+	<select id="select" parameterType="emailResult" resultType="emailResult">
+		SELECT id, title, receiver, response, wdate FROM EmailResult
+		ORDER BY id DESC LIMIT #{from}, #{pageSize}
+	</select>
+	<select id="selectOne" parameterType="emailResult" resultType="emailResult">
+		SELECT id, title, receiver, response, wdate FROM EmailResult WHERE id = #{id}
+	</select>
+	<select id="count" parameterType="emailResult" resultType="int">
+		SELECT COUNT(*) FROM EmailResult
 	</select>
 </mapper>

@@ -17,7 +17,7 @@ signupComplete = (afterSignup > 0);
 
 $(document).ready(function(){
 	$("#submit").on('click', function(){
-		var result = validate($("form").serializeArray());
+		var result = validate($("#signupForm").serializeArray());
 		if(result == true){
 			if(jscd.browser.indexOf('msie') != -1  ){
 				if(confirm(jQuery.i18n.prop("member.signup.confirm"))){
@@ -40,8 +40,8 @@ $(document).ready(function(){
 		}
 	});
 	function submitSignup(){
-		var url = $("form").attr("action");
-		var param = $("form").serialize();
+		var url = $("#signupForm").attr("action");
+		var param = $("#signupForm").serialize();
 		
 		$.ajax({
 			url : url,
@@ -73,17 +73,15 @@ $(document).ready(function(){
 				// reCAPTCHA 실패
 				$("#recaptcha-error").show();
 				$("#recaptcha-error").text(json.message);
-				grecaptcha.reset();
+				if (window.grecaptcha) grecaptcha.reset();
 				$('html, body').animate({
 					scrollTop: $(".g-recaptcha").offset().top - 100
 				}, 500);
 			}else{
-				alert(jQuery.i18n.prop("member.signup.fail"));
+				alert(json.message || jQuery.i18n.prop("member.signup.fail"));
 			}
-		}).fail(function(xhr, status, error){
-			
-		}).always(function(xhr, status){
-			
+		}).fail(function(){
+			alert(jQuery.i18n.prop("member.signup.fail"));
 		});
 	}
 });
@@ -147,7 +145,7 @@ $(window).on("beforeunload", function(){
 								<div><spring:message code="member.completed" text="member.completed"></spring:message></div>
 							</div>
 							<div class="paper">
-								<form action="<c:url value="/member/signup"/>" method="post">
+								<form id="signupForm" action="<c:url value="/member/signup"/>" method="post">
 									<dl class="member_chk">
 										<dt><spring:message code="member.member_cate" text="member.member_cate"></spring:message></dt>
 										<dd>

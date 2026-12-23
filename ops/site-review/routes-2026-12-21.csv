@@ -1,0 +1,121 @@
+﻿기능,경로 패턴,조사 전 메서드,수정 후 메서드,처리 함수,운영 GET 표본 상태,확인 범위 또는 남은 확인
+연구회 소개,/about/,*,*,AboutController.getHomeView,200,공개 응답 확인
+연구회 소개,/about/greet,*,*,AboutController.getHomeView,200,공개 응답 확인
+연구회 소개,/about/history,*,*,AboutController.getHistoryView,200,공개 응답 확인
+연구회 소개,/about/term,*,*,AboutController.getTermView,200 / 500,영문 오류 수정본 로컬 렌더링 확인
+연구회 소개,/about/member,*,*,AboutController.getMemberView,200,공개 응답 확인
+관리자 공통,/admin/,*,*,AdminController.getAdminIndex,302,로그인 후 실동작 확인 필요
+관리자 공통,/admin/sidebar,*,*,AdminController.getAdminSidebar,,로그인 후 실동작 확인 필요
+학술대회·신청 관리,/admin/symposium/delete/{id},POST,POST,AdminDomesticController.deleteSymposium,,로그인 후 실동작 확인 필요
+학술대회·신청 관리,/admin/{where}/,*,*,AdminDomesticController.getAdminDomestic,302,로그인 후 실동작 확인 필요
+학술대회·신청 관리,/admin/{where}/write,GET,GET,AdminDomesticController.getWriteView,,접수 일정 및 입력 범위 테스트
+학술대회·신청 관리,/admin/{where}/write/{id},GET,GET,AdminDomesticController.getWriteView,,로그인 후 실동작 확인 필요
+학술대회·신청 관리,/admin/{where}/write,POST,POST,AdminDomesticController.writeSave,,접수 일정 및 입력 범위 테스트
+학술대회·신청 관리,/admin/symposium/update/{id},POST,POST,AdminDomesticController.editSymposium,,로그인 후 실동작 확인 필요
+학술대회·신청 관리,/admin/{where}/detail/{id},*,*,AdminDomesticController.getDetailView,,로그인 후 실동작 확인 필요
+학술대회·신청 관리,/admin/{where}/write/content/{type}/{lang}/{symposiumId},GET,GET,AdminDomesticController.getWriteContentView,,로그인 후 실동작 확인 필요
+학술대회·신청 관리,/admin/{where}/write/content,POST,POST,AdminDomesticController.writeDetailContent,,사진 교체·마지막 사진 제거·원복 확인
+학술대회·신청 관리,/admin/{where}/delete/content,*,*,AdminDomesticController.getWriteContentView,,로그인 후 실동작 확인 필요
+학술대회·신청 관리,/admin/apply/list/{sympId},*,*,AdminDomesticController.getApplyListView,302,로그인 후 실동작 확인 필요
+학술대회·신청 관리,/admin/apply/list/{sympId}/download,GET,GET,AdminDomesticController.formsDownload,,로그인 후 실동작 확인 필요
+학술대회·신청 관리,/admin/apply/list/{sympId}/excel,POST,POST,AdminDomesticController.excelDown,,합성 신청자 엑셀 테스트
+학술대회·신청 관리,/admin/apply/change,POST,POST,AdminDomesticController.changeStatus,,로그인 후 실동작 확인 필요
+회원·메일 관리,/admin/members/,GET,GET,AdminMembersController.getAdminMembers,302,로그인 후 실동작 확인 필요
+회원·메일 관리,/admin/members/view/{id},*,*,AdminMembersController.getAdminMemberView,,로그인 후 실동작 확인 필요
+회원·메일 관리,/admin/members/edit,POST,POST,AdminMembersController.editUserInfo,,로그인 후 실동작 확인 필요
+회원·메일 관리,/admin/members/download/excel,GET,GET,AdminMembersController.excelDown,,로그인 후 실동작 확인 필요
+회원·메일 관리,/admin/members/mail/write,*,GET,AdminMembersController.getMailWriteView,,선택 보존·중복 제거·작성·모의 응답 확인
+회원·메일 관리,/admin/members/mail/write,POST,POST,AdminMembersController.postMailWrite,,선택 보존·중복 제거·작성·모의 응답 확인
+회원·메일 관리,/admin/members/mail/sent/list,*,*,AdminMembersController.getSentList,302,새 발송 기록 목록 DB·화면 확인
+회원·메일 관리,/admin/members/mail/sent/detail/{id},*,*,AdminMembersController.getSentDetail,,새 발송 기록 상세 DB·화면 확인
+회원·메일 관리,/admin/members/delete/{id},POST,POST,AdminMembersController.deleteUser,,로그인 후 실동작 확인 필요
+소개 페이지 관리,/admin/page/,*,*,AdminPageController.getList,302,로그인 후 실동작 확인 필요
+소개 페이지 관리,/admin/page/edit/{key},GET,GET,AdminPageController.getEdit,,합성 데이터로 편집 화면 확인
+소개 페이지 관리,/admin/page/save,POST,POST,AdminPageController.save,,HTML·PDF·사진 모의 제출 확인
+참가 신청 조회·관리,/symposium/apply/search,GET,GET,ApplyController.applyView,200 / 중단,국내·국제 목록 수 및 본인 확인 세션 테스트
+참가 신청 조회·관리,/symposium/apply/view/{id},GET,GET,ApplyController.showView,,세션 접근 범위 테스트
+참가 신청 조회·관리,/symposium/apply/edit/{id},GET,GET,ApplyController.editView,,합성 데이터로 조회 후 폼 변경 확인
+참가 신청 조회·관리,/symposium/apply/search,POST,POST,ApplyController.search,,국내·국제 목록 수 및 본인 확인 세션 테스트
+참가 신청 조회·관리,/symposium/apply/edit,POST,POST,ApplyController.edit,,신청 수정 및 파일 교체 확인
+참가 신청 조회·관리,/symposium/apply/delete,POST,POST,ApplyController.delete,,운영 취소 제외
+글 작업,/board/board_edit,*,*,BoardController.getBoardEditView,200,공개 응답 확인
+글 작업,/board/board_view,*,*,BoardController.getBoardView,200,공개 응답 확인
+글 작업,/board/delete/{id},"GET,POST",POST,BoardController.deleteBoard,,"실제 삭제 제외, POST만 허용하도록 변경"
+글 작업,/board/editBoard,POST,POST,BoardController.editBoard,,사진·파일 교체 및 취소·실패 테스트
+글 작업,/board/insertBoard,"GET,POST",POST,BoardController.writeBoard,,글·첨부 저장 및 실패 시 원복 테스트
+커뮤니티,/community/,*,*,CommunityController.getFreeBoardView,302,공개 응답 확인
+파일,/upload/file,"GET,POST","GET,POST",FileController.uploadFile,,로컬 파일 및 응답 검증
+파일,/upload/image,"GET,POST","GET,POST",FileController.uploadImage,,로컬 파일 및 응답 검증
+파일,/picture/{id},GET,GET,FileController.picture,,로컬 파일 및 응답 검증
+파일,/thumbnail/{id},GET,GET,FileController.thumbnail,,로컬 파일 및 응답 검증
+파일,/delete/{which}/{id},POST,POST,FileController.deleteFile,,"미사용 직접 삭제 경로, 운영 실행 제외"
+파일,/upload/get/{value},GET,GET,FileController.get,,로컬 파일 및 응답 검증
+게시판,/group/,GET,GET,GroupController.getGroupView,302,공개 응답 확인
+게시판,/group/{name},*,*,GroupController.getNoticeView,200 / 500,"목록, 검색과 쪽수 확인. 회원동정·연사제안 영문 오류 로컬 재검증"
+게시판,/group/{name}/write,*,*,GroupController.getWriteNoticeView,200,로그인 이동 및 새 글 모의 시험
+게시판,/group/{name}/view/{id},*,*,GroupController.getDetailNoticeView,200,공지 등 공개 상세 확인
+게시판,/group/{name}/edit/{id},*,*,GroupController.getNoticeEditView,302,공지 사진·첨부 교체 브라우저 모의 시험
+첫 화면·검색·기타,/,GET,GET,HomeController.home,200,공개 응답 확인
+첫 화면·검색·기타,/search,*,*,HomeController.getCompanyView,200,국영문·검색 특수문자 확인
+첫 화면·검색·기타,/company,GET,GET,HomeController.getCompanyView,200,공개 응답 확인
+첫 화면·검색·기타,/information,GET,GET,HomeController.getInformationView,200,공개 응답 확인
+첫 화면·검색·기타,/notice,GET,GET,HomeController.getNoticeView,200,공개 응답 확인
+첫 화면·검색·기타,/picture,GET,GET,HomeController.getPictureView,200,공개 응답 확인
+첫 화면·검색·기타,/links,*,*,HomeController.getLinksView,200,공개 응답 확인
+첫 화면·검색·기타,/error_400,*,*,HomeController.getError404View,,"코드 대조, 개별 실행 미확인"
+첫 화면·검색·기타,/error_404,신규,*,HomeController.getError404View,,web.xml 오류 경로와 일치하도록 추가
+첫 화면·검색·기타,/error_500,*,*,HomeController.getError503View,,"코드 대조, 개별 실행 미확인"
+첫 화면·검색·기타,/inc/head_admin,*,*,HomeController.getAdminHeadView,,"코드 대조, 개별 실행 미확인"
+첫 화면·검색·기타,/term/privacy,*,*,HomeController.getPrivacyView,200,공개 응답 확인
+첫 화면·검색·기타,/term/email,*,*,HomeController.getEmailTermView,200,공개 응답 확인
+첫 화면·검색·기타,/properties/{propertiesName},*,*,HomeController.getProperties,200,공개 응답 확인
+공통 화면,/inc/header,"GET,POST","GET,POST",IncController.getHeaderView,,"코드 대조, 개별 실행 미확인"
+공통 화면,/inc/header_admin,"GET,POST","GET,POST",IncController.getHeaderAdminView,,"코드 대조, 개별 실행 미확인"
+공통 화면,/inc/footer,"GET,POST","GET,POST",IncController.getFooterView,,"코드 대조, 개별 실행 미확인"
+공통 화면,/inc/head,"GET,POST","GET,POST",IncController.getHeadView,,"코드 대조, 개별 실행 미확인"
+공통 화면,/inc/lnb_wrap,"GET,POST","GET,POST",IncController.getLnbWrapView,,언어별 현재 메뉴 확인
+공통 화면,/inc/contentsTitle,"GET,POST","GET,POST",IncController.getContentsTitleView,,메뉴 선택과 언어별 이전·다음 확인
+공통 화면,/inc/term,*,*,IncController.getTermView,200,공개 응답 확인
+공통 화면,/inc/privacy,*,*,IncController.getPrivacyView,200,공개 응답 확인
+회원,/member/login,*,*,MemberController.getLoginView,200,공개 응답 확인
+회원,/member/signup,GET,GET,MemberController.getSignupView,200,실제 CAPTCHA 인증·계정 생성·자동 로그인은 미확인
+회원,/member/signup/{complete},GET,GET,MemberController.getSignupView,200,자동 로그인 직후 완료 화면 단위 테스트·브라우저 확인
+회원,/member/signup,POST,POST,MemberController.saveUser,,실제 CAPTCHA 인증·계정 생성·자동 로그인은 미확인
+회원,/member/get,GET,GET,MemberController.getUser,,중복 ID 판정 실계정 확인 필요
+회원,/member/findId,GET,GET,MemberController.getFindIdView,200,실명 회원 조회 제외
+회원,/member/findId,POST,POST,MemberController.postFindIdView,,실명 회원 조회 제외
+회원,/member/findPwd,GET,GET,MemberController.getFindPwdView,200,공개 응답 확인
+회원,/member/findPwd/submit,POST,POST,MemberController.sendEmailForFindPwd,,전송 실패 모의 응답 및 토큰 정리 확인
+회원,/member/validate/token,*,*,MemberController.getValidateTokenView,,"링크 만료 및 잘못된 링크 단위 테스트, 브라우저는 합성 데이터"
+회원,/member/newPwd,*,*,MemberController.getNewPwdView,200,공개 응답 확인
+회원,/member/newPwd/send,POST,POST,MemberController.sendNewPwd,,브라우저 모의 응답
+회원,/member/newPwd/send/{userId},POST,POST,MemberController.sendNewPwd,,모의 계정으로 적용·만료·재사용 방지 확인
+회원,/member/myinfo,*,*,MemberController.getMyinfoView,302,공개 응답 확인
+회원,/member/edit,POST,POST,MemberController.postEditInfo,,회원 구분 변경과 관리자 유지 확인
+회원,/member/edit,GET,GET,MemberController.getEditView,302,회원 구분 변경과 관리자 유지 확인
+회원,/member/delete,POST,POST,MemberController.deleteUser,,실제 탈퇴 제외
+회원,/member/delete,GET,GET,MemberController.getDeleteView,,실제 탈퇴 제외
+회원,/member/loginProcess,POST,POST,MemberController.getLoginProcessPostView,,실제 로그인·세션 확인 필요
+회원,/member/isLogin,*,*,MemberController.isLoginedUserView,200,공개 응답 확인
+회원,/member/isAdmin,*,*,MemberController.isAdminUser,200,공개 응답 확인
+팝업 관리,/admin/popup/,*,*,PopupController.getAdminPopup,302,로그인 후 실동작 확인 필요
+팝업 관리,/admin/popup/insert,POST,POST,PopupController.insert,,합성 등록 및 세션 만료 테스트
+팝업 관리,/admin/popup/insertForm,*,*,PopupController.getInsertView,,로그인 후 실동작 확인 필요
+팝업 관리,/admin/popup/editForm,*,*,PopupController.getEditView,,로그인 후 실동작 확인 필요
+팝업 관리,/admin/popup/editForm/{id},*,*,PopupController.getEditView,,로그인 후 실동작 확인 필요
+팝업 관리,/admin/popup/edit,POST,POST,PopupController.edit,,"국·영문 이미지, 순번 보존 테스트"
+팝업 관리,/admin/popup/delete,POST,POST,PopupController.delete,,로그인 후 실동작 확인 필요
+팝업 관리,/admin/popup/delete/{id},POST,POST,PopupController.delete,,로그인 후 실동작 확인 필요
+팝업 관리,/admin/popup/arange,POST,POST,PopupController.arangeOrder,,로그인 후 실동작 확인 필요
+댓글,/reply/insert,POST,POST,ReplyController.insert,,모의 계정 댓글 등록·수정·삭제 테스트
+댓글,/reply/update,POST,POST,ReplyController.update,,모의 계정 댓글 등록·수정·삭제 테스트
+댓글,/reply/delete,POST,POST,ReplyController.delete,,모의 계정 댓글 등록·수정·삭제 테스트
+편집기,/seSkin,*,*,SmartEditorController.getSmartEditor2Skin,200,편집기 모의 브라우저 시험
+편집기,/smart_editor2_inputarea,*,*,SmartEditorController.getSmartEditor2InputareaView,200,편집기 모의 브라우저 시험
+편집기,/smart_editor2_inputarea_ie8,*,*,SmartEditorController.getSmartEditor2IE8InputArearView,200,호환 화면 HTTP 확인
+학술대회·참가 신청,/symposium/,*,*,SymposiumController.getHistoryView,200,공개 응답 확인
+학술대회·참가 신청,/symposium/{where},*,*,SymposiumController.getHistoryView,200,공개 응답 확인
+학술대회·참가 신청,/symposium/{where}/view/{id}/{tab},*,*,SymposiumController.getDetailView,,"코드 대조, 개별 실행 미확인"
+학술대회·참가 신청,/symposium/{where}/view/{id},*,*,SymposiumController.getDetailView,200,공개 응답 확인
+학술대회·참가 신청,/symposium/apply/{id},GET,GET,SymposiumController.getApplyView,200,공개 응답 확인
+학술대회·참가 신청,/symposium/apply,POST,POST,SymposiumController.applySend,,접수 기간·중복 신청·발표 파일 테스트

@@ -13,8 +13,8 @@ function deleteUser(){
 		return false;
 	}
 	if(confirm(jQuery.i18n.prop("member.delete.confirm"))){
-		var url = $("form").attr("action");
-		var data = $("form").serialize();
+		var url = $("#withdrawForm").attr("action");
+		var data = $("#withdrawForm").serialize();
 		
 		$.ajax({
 			url : url,
@@ -62,7 +62,7 @@ $(document).ready(function(){
 			</div>
 			<div id="contentsPrint">
 				<!-- 회원탈퇴 -->
-				<form action="<c:url value="/member/delete"/>" method="POST">
+				<form id="withdrawForm" action="<c:url value="/member/delete"/>" method="POST">
 					<div class="member form_step1">
 						<div class="paper">
 							<strong><spring:message code="member.instructions" text="member.instructions"></spring:message></strong>

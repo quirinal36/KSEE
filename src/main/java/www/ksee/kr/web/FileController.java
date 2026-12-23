@@ -2,10 +2,8 @@ package www.ksee.kr.web;
 
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.io.FileInputStream;
+import java.nio.file.Files;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -16,12 +14,9 @@ import javax.imageio.ImageIO;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-import org.apache.commons.fileupload.FileUpload;
-import org.apache.commons.io.IOUtils;
 import org.imgscalr.Scalr;
 import org.json.JSONObject;
 import org.springframework.stereotype.Controller;
-import org.springframework.util.FileCopyUtils;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -31,7 +26,6 @@ import org.springframework.web.multipart.MultipartHttpServletRequest;
 
 import www.ksee.kr.util.FileUtil;
 import www.ksee.kr.vo.FileInfo;
-import www.ksee.kr.vo.FileMeta;
 import www.ksee.kr.vo.PhotoInfo;
 import www.ksee.kr.vo.UserVO;
 
@@ -42,10 +36,7 @@ public class FileController extends KseeController {
 	@RequestMapping(value="/upload/file", method = {RequestMethod.GET, RequestMethod.POST})
 	public Map uploadFile(MultipartHttpServletRequest request, 
     		HttpServletResponse response) {
-		UserVO user = null;
-		if(request.isUserInRole("ROLE_ADMIN") || request.isUserInRole("ROLE_USER")) {
-			user = getUser();
-		}
+		UserVO user = request.getUserPrincipal() == null ? null : getUser();
 		Map<String, Object> map = new HashMap<String, Object>();
 		
 		Iterator<String> itr = request.getFileNames();
@@ -53,7 +44,11 @@ public class FileController extends KseeController {
         if (itr.hasNext()) {
             mpf = request.getFile(itr.next());
             String newFilenameBase = UUID.randomUUID().toString();
-            String originalFileExtension = mpf.getOriginalFilename().substring(mpf.getOriginalFilename().lastIndexOf("."));
+            if (mpf == null || mpf.isEmpty() || mpf.getOriginalFilename() == null) {
+                map.put("result", 0);
+                return map;
+            }
+            String originalFileExtension = extensionOf(mpf.getOriginalFilename());
             String newFilename = newFilenameBase + originalFileExtension;
             String srcPath = new FileUtil().makeUserPath();
             //request.getSession().getServletContext().getRealPath("/upload");
@@ -69,8 +64,10 @@ public class FileController extends KseeController {
                 fileInfo.setNewFilename(newFilename);
                 fileInfo.setSize((int)mpf.getSize());
                 fileInfo.setContentType(mpf.getContentType());
+                fileInfo.setUrl("");
                 int result = fileInfoService.insert(fileInfo);
-                fileInfo.setUrl("/upload/get/"+fileInfo.getId());
+                fileInfo.setUrl(getWebappDir(request) + "/upload/get/" + fileInfo.getId());
+                fileInfoService.update(fileInfo);
                 map.put("url", fileInfo.getUrl());
                 map.put("result", result);
                 map.put("type", "file");
@@ -88,10 +85,7 @@ public class FileController extends KseeController {
 	@RequestMapping(value = "/upload/image", method = {RequestMethod.GET, RequestMethod.POST})
     public Map uploadImage(MultipartHttpServletRequest request, 
     		HttpServletResponse response) {
-		UserVO user = null;
-		if(request.isUserInRole("ROLE_ADMIN") || request.isUserInRole("ROLE_USER")) {
-			user = getUser();
-		}
+		UserVO user = request.getUserPrincipal() == null ? null : getUser();
 		
 		Map<String, Object> map = new HashMap<String, Object>();
 		
@@ -100,7 +94,11 @@ public class FileController extends KseeController {
         if (itr.hasNext()) {
             mpf = request.getFile(itr.next());
             String newFilenameBase = UUID.randomUUID().toString();
-            String originalFileExtension = mpf.getOriginalFilename().substring(mpf.getOriginalFilename().lastIndexOf("."));
+            if (mpf == null || mpf.isEmpty() || mpf.getOriginalFilename() == null) {
+                map.put("result", 0);
+                return map;
+            }
+            String originalFileExtension = extensionOf(mpf.getOriginalFilename());
             String newFilename = newFilenameBase + originalFileExtension;
             
             String srcPath = new FileUtil().makeUserPath();
@@ -124,6 +122,7 @@ public class FileController extends KseeController {
                 photo.setThumbnailSize((int)thumbnailFile.length());
                 photo.setContentType(contentType);
                 
+                photo.setUrl("");
                 int result = photoInfoService.insert(photo);
                 photo.setUrl(getWebappDir(request) +"/picture/"+photo.getId());
                 photo.setThumbnailUrl(getWebappDir(request) + "/thumbnail/"+photo.getId());
@@ -135,16 +134,24 @@ public class FileController extends KseeController {
                 map.put("type", "image");
                 map.put("file", photo);
             } catch(IOException e) {
+                if (newFile.isFile()) newFile.delete();
                 logger.info("Could not upload file " + e.getLocalizedMessage());
                 map.put("result", 0);
             }
         }
         return map;
 	}
+	private String extensionOf(String name) {
+		int dot = name.lastIndexOf('.');
+		String extension = dot < 0 ? "" : name.substring(dot);
+		return extension.matches("\\.[A-Za-z0-9]+") ? extension : "";
+	}
+
 	private File makeThumbnail(File originFile, String newFilenameBase)throws IOException{
 		// 저장된 원본파일로부터 BufferedImage 객체를 생성합니다.
 		// File originFile = new File(filePath);
-		BufferedImage srcImg = ImageIO.read(originFile); 
+		BufferedImage srcImg = ImageIO.read(originFile);
+		if (srcImg == null) throw new IOException("Unsupported image format");
 		// 썸네일의 너비와 높이 입니다. 
 		int dw = 150, dh = 120; 
 		// 원본 이미지의 너비와 높이 입니다. 
@@ -152,7 +159,7 @@ public class FileController extends KseeController {
 		int oh = srcImg.getHeight(); 
 		// 원본 너비를 기준으로 하여 썸네일의 비율로 높이를 계산합니다. 
 		int nw = ow; 
-		int nh = (ow * dh) / dw; 
+		int nh = Math.max(1, (ow * dh) / dw);
 		// 계산된 높이가 원본보다 높다면 crop이 안되므로 
 		// 원본 높이를 기준으로 썸네일의 비율로 너비를 계산합니다. 
 		if(nh > oh) { 
@@ -175,45 +182,42 @@ public class FileController extends KseeController {
 		return request.getContextPath();
 	}
 	@RequestMapping(value = "/picture/{id}", method = RequestMethod.GET)
-    public void picture(HttpServletRequest request,
-    		HttpServletResponse response, @PathVariable int id) {
-		PhotoInfo param = new PhotoInfo();
-		param.setId(id);
+	public void picture(HttpServletResponse response, @PathVariable("id") int id) throws IOException {
+		servePicture(response, id, false);
+	}
 
-        PhotoInfo image = photoInfoService.selectOne(param);
-        String srcPath = new FileUtil().makeUserPath();
-        //request.getSession().getServletContext().getRealPath("/upload");
-        File imageFile = new File(srcPath+"/"+image.getNewFilename());
-        response.setContentType(image.getContentType());
-        response.setContentLength(image.getSize());
-        try {
-            InputStream is = new FileInputStream(imageFile);
-            IOUtils.copy(is, response.getOutputStream());
-        } catch(IOException e) {
-            logger.info("Could not show picture "+id +"/" + e.getLocalizedMessage());
-        }
-    }
 	@RequestMapping(value = "/thumbnail/{id}", method = RequestMethod.GET)
-    public void thumbnail(HttpServletRequest request,
-    		HttpServletResponse response, @PathVariable int id) {
+	public void thumbnail(HttpServletResponse response, @PathVariable("id") int id) throws IOException {
+		servePicture(response, id, true);
+	}
+
+	private void servePicture(HttpServletResponse response, int id, boolean thumbnail) throws IOException {
 		PhotoInfo param = new PhotoInfo();
 		param.setId(id);
-		String srcPath = new FileUtil().makeUserPath(); 
-		//request.getSession().getServletContext().getRealPath("/upload");
-		
-		PhotoInfo image = photoInfoService.selectOne(param);
-        File imageFile = new File(srcPath+"/"+image.getThumbnailFilename());
-        response.setContentType(image.getContentType());
-        response.setContentLength(image.getSize());
-		
-        try {
-            InputStream is = new FileInputStream(imageFile);
-            IOUtils.copy(is, response.getOutputStream());
-        } catch(IOException e) {
-            logger.info("Could not show picture "+id +"/" + e.getLocalizedMessage());
-        }
-    }
-	
+		PhotoInfo photo = photoInfoService.selectOne(param);
+		if (photo == null) {
+			response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+			return;
+		}
+		sendFile(response, thumbnail ? photo.getThumbnailFilename() : photo.getNewFilename(),
+				thumbnail ? "image/png" : photo.getContentType());
+	}
+
+	private void sendFile(HttpServletResponse response, String filename, String type) throws IOException {
+		if (filename == null || !new File(filename).getName().equals(filename)) {
+			response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+			return;
+		}
+		File file = new File(new FileUtil().makeUserPath(), filename);
+		if (!file.isFile()) {
+			response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+			return;
+		}
+		response.setContentType(type);
+		response.setContentLengthLong(file.length());
+		Files.copy(file.toPath(), response.getOutputStream());
+	}
+
 	/**
 	 * 
 	 * @param id
@@ -250,32 +254,17 @@ public class FileController extends KseeController {
 		return json.toString();
 	}
 	
-	/***************************************************
-	 * URL: /upload/get/{value}
-	 * get(): get file as an attachment
-	 * @param response : passed by the server
-	 * @param value : value from the URL
-	 * @return void
-	 * @throws UnsupportedEncodingException 
-	 ****************************************************/
 	@RequestMapping(value = "/upload/get/{value}", method = RequestMethod.GET)
-	public void get(HttpServletResponse response, @PathVariable String value,
-			HttpServletRequest request) throws UnsupportedEncodingException{
-		request.setCharacterEncoding("UTF-8"); // 한글파일 깨지지 않게
-		FileInfo fileInfo = new FileInfo();
-		fileInfo.setId(Integer.parseInt(value));
-		fileInfo = fileInfoService.selectOne(fileInfo);
-		try {      
-			response.setContentType(fileInfo.getContentType());
-			response.setContentLength(fileInfo.getSize());
-			response.setHeader("Content-disposition", "attachment; charset=UTF-8; filename=\""+URLEncoder.encode(fileInfo.getName(), "UTF-8")+"\"");
-			
-			String srcPath = new FileUtil().makeUserPath(); // request.getSession().getServletContext().getRealPath("/upload");
-			
-			InputStream is = new FileInputStream(new File(srcPath +File.separator + fileInfo.getNewFilename()));
-			FileCopyUtils.copy(is, response.getOutputStream());
-		}catch (IOException e) {
-			e.printStackTrace();
+	public void get(HttpServletResponse response, @PathVariable("value") int value) throws IOException {
+		FileInfo info = new FileInfo();
+		info.setId(value);
+		info = fileInfoService.selectOne(info);
+		if (info == null) {
+			response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+			return;
 		}
+		String encoded = URLEncoder.encode(info.getName(), "UTF-8").replace("+", "%20");
+		response.setHeader("Content-Disposition", "attachment; filename=\"" + encoded + "\"; filename*=UTF-8''" + encoded);
+		sendFile(response, info.getNewFilename(), info.getContentType());
 	}
 }

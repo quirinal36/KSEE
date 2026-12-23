@@ -89,9 +89,7 @@ public class HomeController extends KseeController {
 		Iterator<Integer> boardTypeIter = boardTypes.iterator();
 		while(boardTypeIter.hasNext()) {	
 			int boardType = boardTypeIter.next();
-			if(board.getPageNo() == 0) {
-				board.setPageNo(1);
-			}
+			board.setPageNo(1);
 			board.setPageSize(Paging.PAGE_SIZE_LIST);
 			board.setBoardType(boardType);
 			board.setLanguage(locale.getLanguage());
@@ -111,11 +109,7 @@ public class HomeController extends KseeController {
 			Integer sympType = sympTypeIter.next();
 			Symposium symposium = new Symposium();
 			symposium.setQuery(board.getQuery());
-			if(board.getPageNo() == 0) {
-				symposium.setPageNo(1);
-			}else {
-				symposium.setPageNo(board.getPageNo());
-			}
+			symposium.setPageNo(1);
 			symposium.setSympType(sympType);
 			symposium.setPageSize(Paging.PAGE_SIZE_LIST);
 			int count = sympService.count(symposium);
@@ -161,7 +155,7 @@ public class HomeController extends KseeController {
 		mv.setViewName("/links");
 		return mv;
 	}
-	@RequestMapping(value="/error_400")
+	@RequestMapping(value={"/error_400", "/error_404"})
 	public ModelAndView getError404View(ModelAndView mv) {
 		mv.setViewName("/error/404");
 		return mv;

@@ -1,6 +1,9 @@
 package www.ksee.kr.dao;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +25,25 @@ public class BoardDAO implements DataAccess<Board>{
 	@Override
 	public int update(Board input) {
 		return sqlSession.update(namespace +".update", input);
+	}
+
+	public void incrementViewCount(int id) {
+		sqlSession.update(namespace + ".incrementViewCount", id);
+	}
+
+	public int attachPictures(Board board, Set<Integer> ids) {
+		return sqlSession.update(namespace + ".attachPictures", uploadParams(board, ids));
+	}
+
+	public int attachFiles(Board board, Set<Integer> ids) {
+		return sqlSession.update(namespace + ".attachFiles", uploadParams(board, ids));
+	}
+
+	private Map<String, Object> uploadParams(Board board, Set<Integer> ids) {
+		Map<String, Object> params = new HashMap<>();
+		params.put("board", board);
+		params.put("ids", ids);
+		return params;
 	}
 
 	@Override

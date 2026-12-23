@@ -32,33 +32,34 @@
 							<tr>
 								<th>번호</th>
 								<th>제목</th>
-								<th>발송인</th>
+								<th>요청 상태</th>
 								<th>발송일시</th>
 							</tr>
 						</thead>
 						<tbody>
-						<%--
-							<tr>
-								<td>3</td>
-								<td><a href="#">KSEE 웹사이트 오픈!</a></td>
-								<td>이승구</td>
-								<td>2019-12-04 14:31:00</td>
-							</tr>
-							<tr>
-								<td>2</td>
-								<td><a href="#">KSEE 웹사이트 오픈!</a></td>
-								<td>염수진</td>
-								<td>2019-12-04 14:31:00</td>
-							</tr>
-							<tr>
-								<td>1</td>
-								<td><a href="#">KSEE 웹사이트 오픈!</a></td>
-								<td>이승구</td>
-								<td>2019-12-04 14:31:00</td>
-							</tr>
-						 --%>
+							<c:forEach items="${list}" var="item">
+								<tr>
+									<td>${item.id}</td>
+									<td><a href="<c:url value="/admin/members/mail/sent/detail/${item.id}"/>"><c:out value="${empty item.title ? '(제목 없음)' : item.title}"/></a></td>
+									<td>${item.response ge 200 and item.response lt 300 ? '접수' : (item.response eq 0 ? '결과 미확인' : '실패')}</td>
+									<td><fmt:formatDate value="${item.wdate}" pattern="yyyy-MM-dd HH:mm"/></td>
+								</tr>
+							</c:forEach>
+							<c:if test="${empty list}">
+								<tr><td colspan="4">저장된 발송 기록이 없습니다.</td></tr>
+							</c:if>
 						</tbody>
 					</table>
+					<c:if test="${paging.finalPageNo gt 1}">
+						<div class="page">
+							<a href="?pageNo=${paging.prevPageNo}" class="bt prev">이전</a>
+							<c:forEach begin="${paging.startPageNo}" end="${paging.endPageNo}" var="pageNum">
+								<a href="?pageNo=${pageNum}" class="num ${pageNum eq paging.pageNo ? 'on' : ''}">${pageNum}</a>
+							</c:forEach>
+							<a href="?pageNo=${paging.nextPageNo}" class="bt next">다음</a>
+						</div>
+					</c:if>
+					<p>메일 서비스의 접수 결과입니다. 실제 도착 여부는 수신함에서 확인할 수 있습니다.</p>
 				</div>
 			</div>
 		</div>

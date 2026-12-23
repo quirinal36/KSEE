@@ -17,9 +17,7 @@ pageContext.setAttribute("LF", "\n");
 function writeReply(){
 	var url = $("#replyForm").attr("action");
 	var param = $("#replyForm").serialize();
-	var jsonObj = parse($("#replyForm").serializeArray());
-	
-	if(jsonObj['content'].length == 0){
+	if (!$("#replyForm [name=content]").val().trim()) {
 		alert(jQuery.i18n.prop("board.detail.reply.please-input"));
 		return false;
 	}
@@ -81,23 +79,15 @@ function hideEditView(replyId){
 	$("#reply-"+replyId).show();
 	$("#reply-edit-"+replyId).hide();
 }
-function parse(data){
-	var jsonObj = {};
-	data.forEach(function(item, index, arr){
-		var name = item.name;
-		var value = item.value;
-		
-		jsonObj[name] = value;
-	});
-	return jsonObj;
-}
-$(document).ready(function(){
-	$(".repl_content").on('keyup', function(e){
-		if(e.keyCode == 13){
-			e.preventDefault();
-			var text = $(this).val().slice(0, -1);
-			$(this).val(text);
+$(function(){
+	$(".repl_content").on("keydown", function(e){
+		if (e.key !== "Enter" || e.shiftKey || this.readOnly || e.originalEvent.isComposing || e.keyCode === 229) return;
+		e.preventDefault();
+		if (e.repeat || e.originalEvent.repeat) return;
+		if (this.form.id === "replyForm") {
 			writeReply();
+		} else {
+			updateReply($(this.form).find("[name=id]").val());
 		}
 	});
 });
@@ -135,11 +125,11 @@ function deleteBoard(id){
 					<div class="board_view_title">
 						<div class="title">
 							<c:choose>
-								<c:when test="${locale.language eq 'en' }">${board.title_en }</c:when>
-								<c:otherwise>${board.title }</c:otherwise>
+								<c:when test="${locale.language eq 'en' and not empty board.title_en}"><c:out value="${board.title_en }"/></c:when>
+								<c:otherwise><c:out value="${board.title }"/></c:otherwise>
 							</c:choose>
 						</div>
-						<div class="writer">${board.writerName }</div>
+						<div class="writer"><c:out value="${board.writerName }"/></div>
 						<div class="date">
 							<fmt:formatDate value="${board.wdate}" pattern="yyyy-MM-dd" />
 						</div>
@@ -162,7 +152,7 @@ function deleteBoard(id){
 							<div class="file_list">
 								<ul>
 									<c:forEach items="${fileList }" var="item">
-										<li><a href="<c:url value="/upload/get/${item.id }"/>">${item.name }</a></li>
+										<li><a href="<c:url value="/upload/get/${item.id }"/>"><c:out value="${item.name }"/></a></li>
 									</c:forEach>
 								</ul>
 							</div>
@@ -183,7 +173,7 @@ function deleteBoard(id){
 										</c:if>
 										<input type="hidden" name="user-id" value="${user.id }"/>
 									</div>
-									<p class="repl_cont">${fn:replace(reply.content, LF, "<br/>") }</p>
+									<p class="repl_cont">${fn:replace(fn:escapeXml(reply.content), LF, "<br/>") }</p>
 								</li>
 								
 								<!-- 수정 눌렀을 때 -->
@@ -194,7 +184,7 @@ function deleteBoard(id){
 											<span class="repl_date">(<fmt:formatDate value="${reply.mdate}" pattern="yyyy-MM-dd" />)</span>
 										</div>
 										<div class="repl_edit">
-											<textarea placeholder="<spring:message code="board.detail.reply.please-input"/>" name="content" rows="1" class="repl_content">${reply.content }</textarea>
+											<textarea placeholder="<spring:message code="board.detail.reply.please-input"/>" name="content" rows="1" class="repl_content"><c:out value="${reply.content}"/></textarea>
 											<input type="hidden" name="id" value="${reply.id }"/>
 											<input type="button" value="저장" class="on" onclick="javascript:updateReply('${reply.id}');">
 											<input type="button" value="취소" onclick="javascript:hideEditView('${reply.id}')">
@@ -239,7 +229,7 @@ function deleteBoard(id){
 						<input type="hidden" value="${board.writer }" />
 						<c:choose>
 							<c:when test="${user.id eq board.writer }">
-								<input type="button" class="bt1 btn_edit" value="<spring:message code="board.edit"/>" onclick="window.location.replace('${edit_url}/${board.id }')">
+								<input type="button" class="bt1 btn_edit" value="<spring:message code="board.edit"/>" onclick="window.location.replace('${edit_url}${board.id }')">
 								<input type="button" class="bt1 btn_del" value="<spring:message code="board.delete"/>" onclick="javascript:deleteBoard('${board.id}');">
 							</c:when>
 							<c:otherwise>

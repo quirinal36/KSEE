@@ -2,10 +2,7 @@ package www.ksee.kr.vo;
 
 import java.io.File;
 import java.io.IOException;
-import java.time.Duration;
 import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -28,7 +25,6 @@ public class EmailToken extends PasswordResetToken {
 	public static final int IS_EMAIL = 0;
 	public static final int IS_PWD = 1;
 	
-	int user_id;
 	int used;
 	int isPwd;
 	
@@ -37,33 +33,18 @@ public class EmailToken extends PasswordResetToken {
 	}
 	public static EmailToken newInstance(Integer userId) {
 		EmailToken result = new EmailToken();
-		result.setUser_id(userId);
+		result.setUserId(userId);
 		return result;
 	}
 	public static EmailToken newInstance(Integer userId, String token) {
 		EmailToken result = new EmailToken();
-		result.setUser_id(userId);
+		result.setUserId(userId);
 		result.setToken(token);
 		return result;
 	}
 	public boolean isValidToken(String input) {
-		boolean result = false;
-		
-		// 현재시간
-		ZonedDateTime current = ZonedDateTime.now(ZoneId.systemDefault());
-		
-		LocalDate expiredDate = registDate.toLocalDate();//LocalDateTime.parse(getRegistDate(), DateTimeFormatter.ofPattern(this.DATE_FORMAT));
-		expiredDate = expiredDate.plusDays(1);
-		// 만료시간
-		ZonedDateTime end = ZonedDateTime.of(expiredDate.getYear(), expiredDate.getMonthValue(), expiredDate.getDayOfMonth(), 0,0,0,0, ZoneId.systemDefault());
-		
-		// 만료 까지 남은시간
-		Duration timeElapsed = Duration.between(current, end);
-		
-		if(timeElapsed.toMillis() > 0 && used == 0 && input.equals(this.token)) {
-			result = true;
-		}
-		return result;
+		if (input == null || input.isEmpty() || registDate == null || isPwd != IS_PWD) return false;
+		return used == 0 && input.equals(token) && registDate.toLocalDate().plusDays(1).isAfter(LocalDate.now());
 	}
 	public void sendEmail(String appUrl, final String subject,
 			UserVO user,
@@ -107,7 +88,7 @@ public class EmailToken extends PasswordResetToken {
 		String apiKey = FileUtils.readFileToString(file, Config.ENCODING);
 		
 		EmailUtil emailUtil = new EmailUtil(apiKey);
-		emailUtil.sendGridEmailHtml(emailVO);
+		if (!emailUtil.sendGridEmailHtml(emailVO)) throw new IOException("Reset email was not accepted");
 	}
 	private String assembleEmail(UserVO user) {
 		return new StringBuilder().append(user.getEmail()).append("@").append(user.getDomain()).toString();

@@ -16,9 +16,9 @@ public class EmailResultDAO implements DataAccess<EmailResult> {
 	
 	@Override
 	public int insert(EmailResult input) {
-		// TODO Auto-generated method stub
-		return 0;
+		return insert(java.util.Collections.singletonList(input));
 	}
+
 	public int insert(List<EmailResult> list) {
 		return sqlSession.insert(namespace +".insert", list);
 	}
@@ -42,20 +42,17 @@ public class EmailResultDAO implements DataAccess<EmailResult> {
 
 	@Override
 	public List<EmailResult> select(EmailResult input) {
-		// TODO Auto-generated method stub
-		return null;
+		return sqlSession.selectList(namespace + ".select", input);
 	}
 
 	@Override
 	public EmailResult selectOne(EmailResult input) {
-		// TODO Auto-generated method stub
-		return null;
+		return sqlSession.selectOne(namespace + ".selectOne", input);
 	}
 
 	@Override
 	public int count(EmailResult input) {
-		// TODO Auto-generated method stub
-		return 0;
+		return sqlSession.selectOne(namespace + ".count", input);
 	}
 
 }

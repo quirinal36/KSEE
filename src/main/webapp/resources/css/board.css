@@ -161,6 +161,9 @@
 .board_write_img ul li:nth-child(-n+5) { margin-top: 0; }
 .board_write_img ul li .bt_del_img { display: none; position: absolute; top: 0; right: 0; width: 40px; height: 40px; background: rgba(0, 0, 0, 0.3) url(/resources/img/contents/board_img_del.png) no-repeat 50% 50%; background-size: 10px; text-indent: -1000px; overflow: hidden; }
 .board_write_img ul li:hover .bt_del_img { display: block; }
+@media (hover: none) {
+	#boardEdit .board_write_img ul li .bt_del_img { display: block; }
+}
 .board_write_file ul { line-height: 160%; }
 .board_write_file ul li { font-size: 14px; font-weight: 300; }
 .board_write_file ul li:last-child { margin-bottom: 0; }

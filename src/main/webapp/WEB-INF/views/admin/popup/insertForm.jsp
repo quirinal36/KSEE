@@ -9,164 +9,11 @@
 <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
 <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />
 <link rel="stylesheet" type="text/css" href="<c:url value="/resources/css/popup.css"/>"/>
-<script type="text/javascript">
-	function submit(){
-		var url = $("form").attr("action");
-		var param = $("form").serialize();
-		var fileId = $(".bt_del_img:first").val();
-		var enFileId = $(".bt_del_img:last").val();
-		param += "&fileId="+fileId;
-		param += "&enFileId="+enFileId;
-		
-		if(confirm("저장하시겠습니까?")){
-			$.ajax({
-				url : url,
-				data: param,
-				type: "POST",
-				dataType: "json"
-			}).done(function(json){
-				if(json.result > 0){
-					window.location.replace("/admin/popup/");
-				}
-			});
-		}
-	}
-	function delButtonClick(button){
-		var id = $(button).val();
-		if(confirm("삭제하시겠습니까?")){
-			$(".bt_del_img").each(function(index, item){
-				if(id == $(item).val()){
-					var url = "/delete/img/"+id;
-					
-					$.ajax({
-						url : url,
-						type: "POST",
-						dataType : "json"
-					}).done(function(json){
-						console.log(json);
-					});
-					
-					$(item).parent().remove();
-					return;
-				}
-			});
-		}
-	}
-	$(document).ready(function(){
-		var options = {
-				"opens": 'left',
-				"autoApply": true,
-				 "minYear": 2019,
-				 "locale": {
-				        "format": "YYYY-MM-DD",
-				        "separator": " - ",
-				        "customRangeLabel": "Custom",
-				        "weekLabel": "W",
-				        "daysOfWeek": [
-				            "일",
-				            "월",
-				            "화",
-				            "수",
-				            "목",
-				            "금",
-				            "토"
-				        ],
-				        "monthNames": [
-				            "1월",
-				            "2월",
-				            "3월",
-				            "4월",
-				            "5월",
-				            "6월",
-				            "7월",
-				            "8월",
-				            "9월",
-				            "10월",
-				            "11월",
-				            "12월"
-				        ]
-				 }
-			};
-	$('#symposium_date_btn').daterangepicker(
-			options
-	, function(start, end, label) {
-		$(".date_chk").find("input[name='startDate']").val(start.format('YYYY-MM-DD'));
-		$(".date_chk").find("input[name='finishDate']").val(end.format('YYYY-MM-DD'));
-		$(".date_chk").find("input[name='period']").val(start.format('YYYY-MM-DD') + ' ~ ' + end.format('YYYY-MM-DD'));
-	});
-	
-	$('#imageupload').fileupload({
-    	imageCrop: true,
-        dataType: 'json',
-        done: function (e, data) {
-        	var ul = $(this).parent().find("ul");
-        	var file = data.result.file;
-        	ul.empty();
-        	ul.append(
-       			$("<li>").attr("style", "background-image: url(" + file.url + ");")
-       				.append(
-       						$("<input>").attr("type","button").attr("title","삭제").addClass("bt_del_img")
-       						.attr("onclick", "delButtonClick(this);").val(file.id)
-       				)
-       			);
-
-        },
-        progressall: function (e, data) {
-            var progress = parseInt(data.loaded / data.total * 100, 10);
-            
-            $('#progress_img .progress-bar').css(
-                'width',
-                progress + '%'
-            );
-            if(progress == 100){
-            	$('#progress_img .progress-bar').css('width','0%');
-            }
-        },
- 
-        dropZone: $('#dropzone-img')
-    });
-	$('#imageupload-en').fileupload({
-    	imageCrop: true,
-        dataType: 'json',
-        done: function (e, data) {
-        	var ul = $(this).parent().find("ul");
-        	var file = data.result.file;
-        	ul.empty();
-        	ul.append(
-       			$("<li>").attr("style", "background-image: url(" + file.url + ");")
-       				.append(
-       						$("<input>").attr("type","button").attr("title","삭제").addClass("bt_del_img")
-       						.attr("onclick", "delButtonClick(this);").val(file.id)
-       				)
-       			);
-
-        },
-        progressall: function (e, data) {
-            var progress = parseInt(data.loaded / data.total * 100, 10);
-            
-            $('#progress_img .progress-bar').css(
-                'width',
-                progress + '%'
-            );
-            if(progress == 100){
-            	$('#progress_img .progress-bar').css('width','0%');
-            }
-        },
- 
-        dropZone: $('#dropzone-img-en')
-    });
-});
-$(window).on("beforeunload", function(){
-	if(!signupComplete){
-		var msg = "이 페이지를 벗어나면 작성된 내용은 저장되지 않습니다.";
-		return msg;		
-	}
-});
-</script>
 <script src="<c:url value="/resources/js/jquery.ui.widget.js"/>"></script>
 <script src="<c:url value="/resources/js/jquery.iframe-transport.js"/>"></script>
 <script src="<c:url value="/resources/js/jquery.fileupload.js"/>"></script>
 <script src="<c:url value="/resources/js/bootstrap.min.js"/>"></script>
+<script src="<c:url value="/resources/js/popupForm.js"/>"></script>
 </head>
 <body>
 	<div id="wrap">
@@ -177,7 +24,7 @@ $(window).on("beforeunload", function(){
 			<div id="contentsPrint">
 				<!-- 여기부터 팝업 등록화면 -->
 				<div class="admin_title">팝업 등록</div>
-				<form action="<c:url value="/admin/popup/insert"/>">
+				<form id="popupForm" method="post" action="<c:url value="/admin/popup/insert"/>">
 					<table class="tbl1">
 						<colgroup>
 							<col width="15%">
@@ -241,7 +88,7 @@ $(window).on("beforeunload", function(){
 				
 				<p class="popup_img_guide">팝업 이미지의 사이즈는 624*337이며, 좌우 여백 90px이 확보되어야 합니다.</p>
 				<div class="bt_wrap">
-					<a href="javascript:submit();" class="bt1 on" >등록</a>
+					<a href="#" id="savePopup" class="bt1 on">등록</a>
 					<a href="<c:url value="/admin/popup/"/>" class="bt1">취소</a>
 				</div>
 			</div>

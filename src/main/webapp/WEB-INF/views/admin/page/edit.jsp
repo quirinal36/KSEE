@@ -23,9 +23,6 @@
 			<div id="contentsPrint">
 				<div class="admin_title">페이지 관리 - ${pageTitle }</div>
 
-				<%-- 에디터 초기 내용(안전하게 escape 되어 담김; JS 에서 value 로 읽어 PASTE_HTML) --%>
-				<textarea id="init_content" style="display:none;"><c:out value="${content.content }"/></textarea>
-
 				<form id="pageForm" action="<c:url value='/admin/page/save'/>" method="post" onsubmit="return false;">
 					<input type="hidden" name="pageKey" value="${pageKey }"/>
 					<input type="hidden" name="fileId" id="fileId" value="${content.fileId }"/>
@@ -42,7 +39,7 @@
 					<!-- 에디터 모드 -->
 					<div id="htmlSection">
 						<p class="pc_help">글 작성 후 [저장]을 누르면 공개 페이지에 바로 반영됩니다. 에디터 안에서 이미지도 삽입할 수 있습니다.</p>
-						<textarea name="content" id="ir1" rows="10" style="width:100%; height:412px;"></textarea>
+						<textarea name="content" id="ir1" rows="10" style="width:100%; height:412px;"><c:out value="${content.content}"/></textarea>
 					</div>
 
 					<!-- 파일 모드 -->
@@ -87,12 +84,6 @@ nhn.husky.EZCreator.createInIFrame({
 		bUseModeChanger : true,
 		I18N_LOCALE : sLang
 	},
-	fOnAppLoad : function(){
-		var initHtml = document.getElementById('init_content').value;
-		if(initHtml && initHtml.length > 0){
-			oEditors.getById["ir1"].exec("PASTE_HTML", [initHtml]);
-		}
-	},
 	fCreator: "createSEditor2"
 });
 
@@ -107,10 +98,14 @@ function toggleSections(){
 	}
 }
 
+var uploading = false;
+var saving = false;
 function savePage(){
+	if (saving) return;
+	if (uploading) return alert("파일 업로드가 끝난 후 저장해 주세요.");
 	var viewType = $('input[name="viewType"]:checked').val();
 	if(viewType === 'HTML'){
-		// 에디터 내용 -> textarea 동기화
+		if (!oEditors.getById || !oEditors.getById.ir1 || !oEditors.getById.ir1.getContents) return;
 		oEditors.getById["ir1"].exec("UPDATE_CONTENTS_FIELD", []);
 	}else{
 		if(!$('#fileId').val()){
@@ -119,6 +114,7 @@ function savePage(){
 		}
 	}
 	if(!confirm('저장할까요?')) return;
+	saving = true;
 
 	$.ajax({
 		url : $('#pageForm').attr('action'),
@@ -130,9 +126,11 @@ function savePage(){
 			alert('저장되었습니다.');
 			location.href = "<c:url value='/admin/page/'/>";
 		}else{
+			saving = false;
 			alert(json.msg || '저장에 실패했습니다.');
 		}
 	}).fail(function(){
+		saving = false;
 		alert('저장 중 오류가 발생했습니다.');
 	});
 }
@@ -143,7 +141,7 @@ $(function(){
 
 	$('#fileInput').on('change', function(){
 		var f = this.files[0];
-		if(!f) return;
+		if(!f || saving || uploading) return;
 		var isImage = f.type.indexOf('image/') === 0;
 		var isPdf = (f.type === 'application/pdf') || /\.pdf$/i.test(f.name);
 		if(!isImage && !isPdf){
@@ -154,6 +152,8 @@ $(function(){
 		var endpoint = isImage ? "<c:url value='/upload/image'/>" : "<c:url value='/upload/file'/>";
 		var fd = new FormData();
 		fd.append('file', f);
+		uploading = true;
+		this.disabled = true;
 
 		$.ajax({
 			url : endpoint,
@@ -163,7 +163,7 @@ $(function(){
 			contentType : false,
 			dataType : 'json'
 		}).done(function(res){
-			if(res && res.file && res.file.id){
+			if(res && res.result > 0 && res.file && res.file.id){
 				$('#fileId').val(res.file.id);
 				$('#fileType').val(isImage ? 'IMAGE' : 'PDF');
 				if(isImage){
@@ -176,6 +176,9 @@ $(function(){
 			}
 		}).fail(function(){
 			alert('업로드 중 오류가 발생했습니다.');
+		}).always(function(){
+			uploading = false;
+			$('#fileInput').val('').prop('disabled', false);
 		});
 	});
 });

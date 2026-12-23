@@ -9,75 +9,46 @@
 	<script type="text/javascript" src="<c:url value="/resources/js/service/HuskyEZCreator.js"/>" charset="utf-8"></script>
 	
 	<script type="text/javascript">
-	function replaceAll(str, searchStr, replaceStr){
-		var arr = str.split(searchStr);
-		return str.split(searchStr).join(replaceStr);
-	}
-	function registContent(){
-		oEditors.getById["ir1"].exec("UPDATE_CONTENTS_FIELD", []);
-		
-		var url = $("form").attr("action");
-		var pictures = [];
-		$("#picture_ul").find(".bt_del_img").each(function(i, item){
-			pictures.push($(item).val());
+	var saving = false;
+	function saveDetail(deleting) {
+		if (saving) return;
+		if ($("#imageupload").fileupload("active")) {
+			alert("사진 업로드가 끝난 후 저장해 주세요.");
+			return;
+		}
+		var form = $("#contentForm");
+		if (!deleting) {
+			if (!oEditors.getById || !oEditors.getById.ir1 || !oEditors.getById.ir1.getContents) return;
+			oEditors.getById.ir1.exec("UPDATE_CONTENTS_FIELD", []);
+		}
+		if (!confirm(deleting ? "삭제하시겠습니까?" : "저장할까요?")) return;
+		saving = true;
+		var data = form.serializeArray();
+		$("#picture_ul .bt_del_img").each(function() {
+			data.push({name: "pictures", value: this.value});
 		});
-		var param = $("form").serialize();
-		
-		param += "&pictures="+pictures.join(",");
-		
-		if(confirm("저장할까요?")){
-			$.ajax({
-				url : url,
-				data: param,
-				type: "POST",
-				dataType: "json"
-			}).done(function(json){
-				if(json.result > 0){
-					alert("저장되었습니다.");
-					opener.location.reload();
-					window.open('','_self','');
-					window.close();
-				}
-			});
+		function failed() {
+			saving = false;
+			alert("처리하지 못했습니다. 다시 시도해 주세요.");
 		}
-	}
-	function deleteContent(){
-		var url = $("form").find("input[name='del_url']").val();
-		var param = $("form").serialize();
-		if(confirm("삭제하시겠습니까?")){
-			$.ajax({
-				url : url,
-				data: param,
-				type: "POST",
-				dataType: "json"
-			}).done(function(json){
-				if(json.result > 0){
-					alert("삭제되었습니다.");
-					opener.location.reload();
-					window.open('','_self','');
-					window.close();
-				}
-			});
-		}
-	}
-	function delButtonClick(button){
-		var id = $(button).val();
-		$(".bt_del_img").each(function(index, item){
-			if(id == $(item).val()){
-				var url = "/delete/img/"+id;
-				
-				$.ajax({
-					url : url,
-					type: "POST",
-					dataType : "json"
-				}).done(function(json){
-					console.log(json);
-				});
-				
-				$(item).parent().remove();
-				return;
+		var url = deleting ? form.find("[name=del_url]").val() : form.attr("action");
+		$.post(url, data, null, "json").done(function(json) {
+			if (!(json.result > 0)) return failed();
+			alert(deleting ? "삭제되었습니다." : "저장되었습니다.");
+			if (window.opener && !window.opener.closed) {
+				window.opener.location.reload();
+				window.close();
+			} else {
+				window.location.replace("<c:url value="/admin/${where}/detail/${detail.symposiumId}"/>");
 			}
-		});
+		}).fail(failed);
+	}
+	function delButtonClick(button) {
+		if (saving) return;
+		if ($(button).data("existing")) {
+			$("<input>", {type: "hidden", name: "removedPictures", value: button.value}).appendTo("#contentForm");
+		}
+		$(button).closest("li").remove();
 	}
 	</script>
 	
@@ -90,15 +61,14 @@
 		<div id="container">
 			<div id="contentsPrint">
 				<div class="admin_title">${detail.sympTitle } - ${detail.typeTitle }</div>
-				<form action="<c:url value="/admin/domestic/write/content"/>" method="post">
+				<form id="contentForm" action="<c:url value="/admin/${where}/write/content"/>" method="post">
 					<input type="hidden" name="id" value="${detail.id }"/>
-					<input type="hidden" name="writer" value="${user.id }"/>
 					<input type="hidden" name="lang" value="${detail.lang }"/>
 					<input type="hidden" name="symposiumId" value="${detail.symposiumId }"/>
 					<input type="hidden" name="stype" value="${detail.stype }"/>
-					<input type="hidden" name="del_url" value="<c:url value="/admin/domestic/delete/content"/>"/>
+					<input type="hidden" name="del_url" value="<c:url value="/admin/${where}/delete/content"/>"/>
 					<div>
-						<textarea name="content" id="ir1" rows="10" style="width:100%; height:412px; display:none;"></textarea>
+						<textarea name="content" id="ir1" rows="10" style="width:100%; height:412px; display:none;"><c:out value="${detail.content}"/></textarea>
 					</div>
 					<div class="board_write_img" id="dropzone-img">
 						<dl>
@@ -108,7 +78,7 @@
 								<ul id="picture_ul">
 									<c:forEach items="${photos }" var="item">
 										<li style="background-image: url(${item.url});">
-											<input type="button" title="삭제" class="bt_del_img" value="${item.id }" 
+											<input type="button" title="삭제" class="bt_del_img" value="${item.id }" data-existing="true"
 												onclick="javascript:delButtonClick(this);">
 										</li>
 									</c:forEach>
@@ -128,9 +98,9 @@
 						</dl>
 					</div>
 					<div class="bt_wrap mb-60">
-						<a href="javascript:registContent();" class="bt1 on">저장</a>
+						<a href="javascript:saveDetail(false);" class="bt1 on">저장</a>
 						<c:if test="${detail.id gt 0 }">
-							<a href="javascript:deleteContent();" class="bt1">삭제</a>
+							<a href="javascript:saveDetail(true);" class="bt1">삭제</a>
 						</c:if>
 						<a href="javascript:history.go(-1)" class="bt1">취소</a>
 					</div>
@@ -159,20 +129,19 @@ nhn.husky.EZCreator.createInIFrame({
 		},
 		I18N_LOCALE : sLang
 	}, //boolean
-	fOnAppLoad : function(){
-		//예제 코드
-		oEditors.getById["ir1"].exec("PASTE_HTML", ['${detail.content}']);
-	},
 	fCreator: "createSEditor2"
 });
 
 $(document).ready(function(){
     $('#imageupload').fileupload({
-    	imageCrop: true,
+		formData: [],
+		submit: function() { return !saving; },
+		fail: function() { alert("사진을 업로드하지 못했습니다."); },
         dataType: 'json',
         done: function (e, data) {
         	
-        	var file = data.result.file;
+			var file = data.result && data.result.file;
+			if (!file || !file.id || !(data.result.result > 0)) return alert("사진을 업로드하지 못했습니다.");
         	$("#picture_ul").append(
        			$("<li>").attr("style", "background-image: url(" + file.url + ");")
        				.append(

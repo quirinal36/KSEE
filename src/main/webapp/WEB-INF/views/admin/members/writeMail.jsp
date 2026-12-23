@@ -11,43 +11,34 @@
 <link href="<c:url value="/resources/css/dropzone.css"/>" type="text/css" rel="stylesheet" />
 <script type="text/javascript" src="<c:url value="/resources/js/service/HuskyEZCreator.js"/>" charset="utf-8"></script>
 <script type="text/javascript">
+var sending = false;
 function submitForm(){
-	oEditors.getById["ir1"].exec("UPDATE_CONTENTS_FIELD", []);
-	
-	var files = [];
-	$("#file_ul").find(".bt_del_file").each(function(i, item){
-		files.push($(item).val());
+	if (sending) return;
+	var form = $("#mailForm");
+	if (!form.find("[name=userId]").length) return alert("수신자가 없습니다.");
+	if ($("#fileupload").fileupload("active")) return alert("첨부파일 업로드가 끝난 후 발송해 주세요.");
+	if (!oEditors.getById || !oEditors.getById.ir1 || !oEditors.getById.ir1.getContents) return;
+	oEditors.getById.ir1.exec("UPDATE_CONTENTS_FIELD", []);
+	var ids = $("#file_ul .bt_del_file").map(function(){ return this.value; }).get();
+	form.find("[name=fileIds]").val(ids.join(","));
+	if (!confirm("메일을 전송하시겠습니까?")) return;
+	sending = true;
+	$.post(form.attr("action"), form.serialize(), null, "json").done(function(json){
+		var result = json.result || {};
+		if (result.code >= 200 && result.code < 300) {
+			alert(json.historyFailed ? "발송은 접수됐으나 기록 저장에 실패했습니다. 다시 발송하지 마세요." : "발송 요청이 접수됐습니다.");
+			window.location.replace("/admin/members/");
+		} else {
+			sending = false;
+			alert(result.message || "메일 발송 요청이 거절됐습니다.");
+		}
+	}).fail(function(){
+		sending = false;
+		alert("발송 결과를 확인하지 못했습니다. 중복 발송에 주의해 주세요.");
 	});
-	
-	var param = files.join(",");
-	$("input[name='fileIds']").val(param);
-	
-	if(confirm("메일을 전송하시겠습니까?")){
-		
-		$.ajax({
-			url : $("form").attr("action"),
-			data: $("form").serialize(),
-			type: "POST",
-			dataType : "json"
-		}).done(function(json){
-			if(json.result.code > 0){
-				if(confirm("발송완료")){
-					window.location.replace("/admin/members/");
-				}
-			}else{
-				alert("메일 전송에 문제가 발생했습니다. " + json.result.message);
-			}
-		});
-	}
 }
 function delFileClick(button){
-	var id = $(button).val();
-	$(".bt_del_file").each(function(index, item){
-		if(id == $(item).val()){
-			$(item).parent().remove();
-			return;
-		}
-	});
+	if (!sending) $(button).closest("li").remove();
 }
 </script>
 </head>
@@ -61,7 +52,7 @@ function delFileClick(button){
 				<div class="admin_title">${title }</div>
 				<!-- 메일 보내기 -->
 				<div class="mail_wrap">
-					<form action="/admin/members/mail/write" method="POST">
+					<form id="mailForm" onsubmit="submitForm(); return false;" action="/admin/members/mail/write" method="POST">
 						<table class="tbl1">
 							<tbody>
 								<tr>
@@ -72,9 +63,11 @@ function delFileClick(button){
 									<th>받는 사람</th>
 									<td>
 										<c:forEach items="${list }" var="item" varStatus="sts">
-											<input type="hidden" name="userId" value="${item.id }"/>
-											${item.username }<input type="button" onclick="deleteReciever();"/>
-											<c:if test="${not sts.last }">,</c:if>
+											<span class="recipient">
+												<input type="hidden" name="userId" value="${item.id}"/>
+												<c:out value="${item.username}"/>
+												<button type="button" onclick="if (!sending) this.parentNode.remove()">제외</button>
+											</span>
 										</c:forEach>
 									</td>
 								</tr>
@@ -94,7 +87,7 @@ function delFileClick(button){
 									<td>
 										<ul id = "file_ul">
 										</ul>
-										<input id="fileupload" type="file" value="파일 등록" data-url="<c:url value="/upload/file"/>" multiple>
+										<input id="fileupload" type="file" name="files[]" value="파일 등록" data-url="<c:url value="/upload/file"/>" multiple>
 										<div id="progress_file">
 									        <div class="progress-bar" style="width: 0%;"></div>
 									    </div>
@@ -104,9 +97,8 @@ function delFileClick(button){
 						</table>
 						<div class="bt_wrap">
 							<a href="javascript:submitForm();" class="bt1 on">발송</a>
-							<a href="#" class="bt1">취소</a>
+							<a href="/admin/members/" class="bt1">취소</a>
 						</div>
-						<input type="hidden" name="sender" value="${sender }"/>
 						<input type="hidden" name="fileIds"/>
 					</form>
 				</div>
@@ -143,11 +135,14 @@ nhn.husky.EZCreator.createInIFrame({
 
 $(document).ready(function(){
 	$('#fileupload').fileupload({
-    	imageCrop: true,
+		formData: [],
+		submit: function(){ return !sending; },
+		fail: function(){ alert("첨부파일을 올리지 못했습니다."); },
         dataType: 'json',
         done: function (e, data) {
         	
-        	var file = data.result.file;
+			var file = data.result && data.result.file;
+			if (!file || !file.id || !(data.result.result > 0)) return alert("첨부파일을 올리지 못했습니다.");
             
            	$("#file_ul").append(
            		$("<li>").append(

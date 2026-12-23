@@ -6,84 +6,7 @@
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <title>${title }</title>
 <c:import url="/inc/head"></c:import>
-<script type="text/javascript">
-$(document).ready(function(){
-	$("input[name='password']").keyup(function(e){
-		var pwd = $(this).val();
-		if(pwd.length < 6){
-			$(".message").hide();
-			$(".six-letters").show();
-			
-			buttonDisable();
-		}else{
-			var pwdConfirm = $("input[name='password_confirm']").val();
-			
-			if(pwdConfirm.length > 0){
-				if(pwd == pwdConfirm){
-					$(".message").hide();
-					$(".confirm").show();
-					buttonEnable();
-				}else{
-					$(".message").hide();
-					$(".error").show();
-					buttonDisable();
-				}
-			}
-		}
-	});
-	$("input[name='password_confirm']").keyup(function(e){
-		var pwd = $("input[name='password']").val();
-		var pwdConfirm = $(this).val();
-		
-		if(pwd.length * pwdConfirm.length > 0){
-			if(pwd == pwdConfirm){
-				$(".message").hide();
-				$(".confirm").show();
-				buttonEnable();
-			}else{
-				$(".message").hide();
-				$(".error").show();
-				buttonDisable();
-			}
-		}else{
-			$(".message").hide();
-			buttonDisable();
-		}
-	});
-});
-function buttonDisable(){
-	$(".bt3").removeClass('on');
-	$(".bt3").attr('disabled', true);
-}
-function buttonEnable(){
-	$(".bt3").addClass('on');
-	$(".bt3").attr('disabled', false);
-}
-function changePwd(){
-	buttonDisable();
-	
-	var url = $("form").attr("action");
-	var param = $("form").serialize();
-	
-	$.ajax({
-		url : url,
-		data: param,
-		type: 'POST',
-		dataType: 'json'
-	}).done(function(json){
-		if(json.result > 0){
-			var myInfoUrl = $("input[name='my-info-url']").val();
-			location.replace(myInfoUrl);
-		}else{
-			alert(json.message);
-		}
-	}).fail(function(xhr, status, error){
-		
-	}).always(function(xhr, status){
-		
-	});
-}
-</script>
+<script src="<c:url value="/resources/js/passwordForm.js"/>"></script>
 </head>
 <body>
 <div id="wrap">
@@ -95,7 +18,7 @@ function changePwd(){
 					<h2><spring:message code="member.change_password" text="member.change_password"></spring:message></h2>
 				</div>
 			</div>
-			<form action="<c:url value="/member/newPwd/send"/>" method="POST">
+			<form id="passwordForm" action="<c:url value="/member/newPwd/send"/>" method="POST">
 				<div id="contentsPrint">
 					<!-- 새 비밀번호 -->
 					<div class="member member_form1">
@@ -117,7 +40,7 @@ function changePwd(){
 							</dl>
 							<input type="hidden" name="login" value="${user.login }"/>
 							<input type="hidden" name="my-info-url" value="<c:url value="/member/myinfo"/>"/>
-							<input type="button" value="<spring:message code="member.change_password" text="member.change_password"></spring:message>" class="bt3" onclick="javascript:changePwd();" disabled>
+							<input type="submit" value="<spring:message code="member.change_password" text="member.change_password"></spring:message>" class="bt3" disabled>
 						</div>
 					</div>
 				</div>

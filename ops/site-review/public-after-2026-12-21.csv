@@ -1,0 +1,150 @@
+﻿운영 GET 요청 경로와 조건,배포 전 HTTP 상태,배포 후 HTTP 상태,응답 바이트,이동 경로,확인 내용
+/,200,200,29981,,
+/?lang=en_US,200,200,22540,,
+/about/,200,200,21551,,
+/about/?lang=en_US,200,200,19914,,
+/about/greet,200,200,21561,,
+/about/greet?lang=en_US,200,200,19924,,
+/about/history,200,200,21324,,
+/about/history?lang=en_US,200,200,18487,,
+/about/member,200,200,20333,,
+/about/member?lang=en_US,200,200,17269,,
+/about/term,200,200,33439,,
+/about/term?lang=en_US,500,200,30742,,영문 제목·본문·이전 및 다음 링크 정상
+/admin/,302,302,0,/member/login,배포 전과 동일한 이동 경로
+/admin/apply/list/45,302,302,0,/member/login,배포 전과 동일한 이동 경로
+/admin/domestic/,302,302,0,/member/login,배포 전과 동일한 이동 경로
+/admin/international/,302,302,0,/member/login,배포 전과 동일한 이동 경로
+/admin/members/,302,302,0,/member/login,배포 전과 동일한 이동 경로
+/admin/members/mail/sent/list,302,302,0,/member/login,배포 전과 동일한 이동 경로
+/admin/page/,302,302,0,/member/login,배포 전과 동일한 이동 경로
+/admin/popup/,302,302,0,/member/login,배포 전과 동일한 이동 경로
+/board/board_edit,200,200,5085,,
+/board/board_view,200,200,17579,,
+/community/,302,302,0,/group/free,배포 전과 동일한 이동 경로
+/community/?lang=en_US,302,302,0,/group/free,배포 전과 동일한 이동 경로
+/company,200,200,14871,,
+/docs,200,200,17951,,
+/docs/admin,200,200,17960,,
+/docs/architecture,200,200,17981,,
+/docs/board-comment,200,200,17984,,
+/docs/chatbot,200,200,17966,,
+/docs/content/admin,200,200,3002,,
+/docs/content/architecture,200,200,2375,,
+/docs/content/board-comment,200,200,2267,,
+/docs/content/chatbot,200,200,2717,,
+/docs/content/file-image,200,200,1870,,
+/docs/content/member,200,200,2827,,
+/docs/content/overview,200,200,1833,,
+/docs/content/public-content,200,200,2210,,
+/docs/content/route-catalog,200,200,2251,,
+/docs/content/symposium-application,200,200,2771,,
+/docs/file-image,200,200,17975,,
+/docs/member,200,200,17963,,
+/docs/overview,200,200,17969,,
+/docs/public-content,200,200,17987,,
+/docs/route-catalog,200,200,17984,,
+/docs/symposium-application,200,200,18008,,
+/docs?lang=en_US,200,200,15445,,
+/group/,302,302,0,/group/notice,배포 전과 동일한 이동 경로
+/group/?lang=en_US,302,302,0,/group/notice,배포 전과 동일한 이동 경로
+/group/free,200,200,22084,,
+/group/free/view/173,200,200,22402,,
+/group/free/write/,200,200,21597,,
+/group/free?lang=en_US,200,200,17188,,
+/group/free?query=%EB%8F%99%EA%B3%84,200,200,20260,,
+/group/free?query=KSEE-TEST-NO-MATCH-1221,200,200,19874,,
+/group/free?query=symposium,200,200,19846,,
+/group/member,200,200,24921,,
+/group/member/write/,200,200,22144,,
+/group/member?lang=en_US,500,200,17175,,영문 제목·본문·이전 및 다음 링크 정상
+/group/member?query=%EB%8F%99%EA%B3%84,200,200,19980,,
+/group/member?query=KSEE-TEST-NO-MATCH-1221,200,200,20014,,
+/group/member?query=symposium,200,200,19986,,
+/group/news,200,200,54857,,
+/group/news/view/198,200,200,25410,,
+/group/news/write/,200,200,22138,,
+/group/news?lang=en_US,200,200,52809,,
+/group/news?query=%EB%8F%99%EA%B3%84,200,200,19974,,
+/group/news?query=KSEE-TEST-NO-MATCH-1221,200,200,20008,,
+/group/news?query=symposium,200,200,19980,,
+/group/notice,200,200,29040,,
+/group/notice/?lang=en_US&pageNo=2,200,200,17180,,
+/group/notice/edit/274,302,302,0,/member/login,배포 전과 동일한 이동 경로
+/group/notice/view/274,200,200,24635,,제목과 사진 3장·첨부 4개 링크 및 파일 해시 일치
+/group/notice/write/,200,200,22144,,
+/group/notice?lang=en_US,200,200,17178,,
+/group/notice?pageNo=2,200,200,28080,,
+/group/notice?pageNo=2&query=%EB%8F%99%EA%B3%84,200,200,28193,,
+/group/notice?query=%EB%8F%99%EA%B3%84,200,200,28193,,
+/group/notice?query=KSEE-TEST-NO-MATCH-1221,200,200,20014,,빈 목록과 1쪽 표시
+/group/notice?query=symposium,200,200,19986,,
+/group/speaker,200,200,20588,,
+/group/speaker/write/,200,200,22401,,
+/group/speaker?lang=en_US,500,200,17622,,영문 제목·본문·이전 및 다음 링크 정상
+/group/speaker?query=%EB%8F%99%EA%B3%84,200,200,20641,,
+/group/speaker?query=KSEE-TEST-NO-MATCH-1221,200,200,20675,,
+/group/speaker?query=symposium,200,200,20647,,
+/inc/privacy,200,200,9667,,"부분 HTML, 배포 전과 같은 크기"
+/inc/term,200,200,14451,,"부분 HTML, 배포 전과 같은 크기"
+/information,200,200,4335,,
+/links,200,200,390,,"부분 HTML, 배포 전과 같은 크기"
+/links?lang=en_US,200,200,390,,"부분 HTML, 배포 전과 같은 크기"
+/member/edit,302,302,0,/member/login,배포 전과 동일한 이동 경로
+/member/findId,200,200,18033,,
+/member/findId?lang=en_US,200,200,15492,,
+/member/findPwd,200,200,18962,,
+/member/findPwd?lang=en_US,200,200,16356,,
+/member/isAdmin,200,200,16,,
+/member/isLogin,200,200,16,,
+/member/login,200,200,17490,,
+/member/login?lang=en_US,200,200,14946,,
+/member/myinfo,302,302,0,/member/login,배포 전과 동일한 이동 경로
+/member/newPwd,200,200,17625,,
+/member/signup,200,200,48646,,
+/member/signup/complete,200,200,48664,,
+/member/signup?lang=en_US,200,200,46044,,
+/notice,200,200,5336,,
+/picture,200,200,4086,,
+/properties/messages.properties,200,200,38921,,메시지 키 확인
+/properties/messages_en.properties,200,200,0,,기존의 빈 중간 언어 파일
+/properties/messages_en_US.properties,200,200,26604,,메시지 키 확인
+/properties/messages_ko.properties,200,200,0,,기존의 빈 중간 언어 파일
+/properties/messages_ko_KR.properties,200,200,41027,,메시지 키 확인
+/resources/css/docs-chatbot-portal.css,200,200,669,,
+/resources/css/docs-chatbot.css,200,200,4116,,
+/resources/css/docs.css,200,200,2360,,
+/resources/js/docs-chatbot.js,200,200,8328,,
+/resources/js/docs.js,200,200,4387,,
+/seSkin,200,200,98778,,
+/search,200,200,42817,,
+/search?lang=en_US,200,200,31373,,
+/search?query=%EB%8F%99%EA%B3%84,200,200,31036,,
+/search?query=KSEE-TEST-NO-MATCH-1221,200,200,21782,,
+/search?query=symposium,200,200,23431,,학술대회 검색 결과 3건
+/smart_editor2_inputarea,200,200,213,,
+/smart_editor2_inputarea_ie8,200,200,381,,
+/symposium/,200,200,26437,,
+/symposium/?lang=en_US,200,200,22683,,
+/symposium/apply/45,200,200,26876,,신청 폼과 파일 스크립트 확인
+/symposium/apply/45?lang=en_US,200,200,24191,,신청 폼과 파일 스크립트 확인
+/symposium/apply/search,200,200,27163,,조회 폼과 국내 20건·국제 3건 표시
+/symposium/apply/search?lang=en_US,응답 중단,200,23944,,영문 제목·본문·이전 및 다음 링크 정상 / 조회 폼과 국내 20건·국제 3건 표시
+/symposium/domestic,200,200,26453,,
+/symposium/domestic/view/45,200,200,21948,,
+/symposium/domestic/view/45?lang=en_US,200,200,18966,,
+/symposium/domestic?lang=en_US,200,200,22699,,
+/symposium/domestic?pageNo=2,200,200,24978,,두 번째 쪽의 10건이 첫 번째 쪽과 겹치지 않음
+/symposium/domestic?query=%EB%8F%99%EA%B3%84,200,200,26374,,
+/symposium/domestic?query=KSEE-TEST-NO-MATCH-1221,200,200,19962,,
+/symposium/domestic?query=symposium,200,200,21519,,
+/symposium/international,200,200,21513,,
+/symposium/international?lang=en_US,200,200,18588,,
+/symposium/international?lang=en_US&pageNo=2,200,200,18588,,
+/symposium/international?query=%EB%8F%99%EA%B3%84,200,200,19989,,
+/symposium/international?query=KSEE-TEST-NO-MATCH-1221,200,200,19989,,
+/symposium/international?query=symposium,200,200,19989,,
+/term/email,200,200,18842,,
+/term/email?lang=en_US,200,200,16348,,
+/term/privacy,200,200,26256,,
+/term/privacy?lang=en_US,200,200,23760,,

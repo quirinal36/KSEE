@@ -14,6 +14,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -248,26 +249,13 @@ public class AdminDomesticController extends KseeController{
 	@ResponseBody
 	@RequestMapping(value="/{where}/write/content", method=RequestMethod.POST)
 	public String writeDetailContent(
-			@RequestParam(value="pictures")String pictures,
+			@RequestParam(value="pictures", defaultValue="") Set<Integer> pictures,
+			@RequestParam(value="removedPictures", defaultValue="") Set<Integer> removedPictures,
 			@PathVariable(value="where", required = true)String where,
 			SymposiumDetail sympDetail) {
 		JSONObject json = new JSONObject();
-		SymposiumUtil util = new SymposiumUtil();
-		int result = 0;
-		
-		if(sympDetail.getId() > 0) {
-			// edit
-			result = util.updateDetail(sympDetailService, sympDetail);
-		}else {
-			// write
-			result = util.insertDetail(sympDetailService, sympDetail);
-		}
-
-		FileUtil fileUtil = new FileUtil();
-		if(pictures.length() > 0) {
-			List<PhotoInfo> editPhotos = fileUtil.parsePhotoInfo(pictures.split(","), sympDetail.getId());
-			util.updatePhoto(sympDetailService, editPhotos, sympDetail);
-		}
+		sympDetail.setWriter(getUser().getId());
+		int result = sympDetailService.save(sympDetail, pictures, removedPictures);
 		json.put("result", result);
 		return json.toString();
 	}

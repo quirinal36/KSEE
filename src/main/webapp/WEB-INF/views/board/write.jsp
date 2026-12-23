@@ -11,13 +11,7 @@
 	<script type="text/javascript" src="<c:url value="/resources/js/service/HuskyEZCreator.js"/>" charset="utf-8"></script>
 	
 	<script type="text/javascript">
-	function replaceAll(str, searchStr, replaceStr){
-		var arr = str.split(searchStr);
-		return str.split(searchStr).join(replaceStr);
-	}
 	$(document).ready(function(){
-		var url = $("#clearUrl").val();
-		
 		var isLoginUrl = $("input[name='isLoginUrl']").val();
 		var loginUrl = $("input[name='loginUrl']").val();
 		var redirectUrl = $("input[name='currentUrl']").val();
@@ -26,85 +20,13 @@
 			type: "GET",
 			dataType: 'json'
 		}).done(function(json){
-			if(json.result){
-				
-			}else{
+			if(!json.result){
 				alert("로그인해주세요.");
-				window.location.replace(loginUrl +"?loginRedirect=" + redirectUrl);
+				window.location.replace(loginUrl +"?loginRedirect=" + encodeURIComponent(redirectUrl));
 			}
 		});
 	});
 	
-	function delButtonClick(button){
-		var id = $(button).val();
-		$(".bt_del_img").each(function(index, item){
-			if(id == $(item).val()){
-				$(item).parent().remove();
-				return;
-			}
-		});
-	}
-	function delFileClick(button){
-		var id = $(button).val();
-		$(".bt_del_file").each(function(index, item){
-			if(id == $(item).val()){
-				$(item).parent().remove();
-				return;
-			}
-		});
-	}
-	function insertBoard(){
-		oEditors.getById["ir1"].exec("UPDATE_CONTENTS_FIELD", []);
-		
-		var textContent = document.getElementById("ir1").value;
-		textContent = replaceAll(textContent, "'", "&apos;");
-		textContent = replaceAll(textContent, "&nbsp;", " ");
-		textContent = replaceAll(textContent, "&", "%26");
-		
-		var url = $("form").attr("action");
-		
-		var title = $("input[name='title']").val();
-		title = replaceAll(title, "'", "&apos;");
-		title = replaceAll(title, "&nbsp;", " ");
-		title = replaceAll(title, "&", "%26");
-		
-		var title_en = $("input[name='title_en']").val();
-		title_en = replaceAll(title_en, "'", "&apos;");
-		title_en = replaceAll(title_en, "&nbsp;", " ");
-		title_en = replaceAll(title_en, "&", "%26");
-		
-		var content = textContent;
-		var boardType = $("input[name='board_type']").val();
-		var pictures = [];
-		var files = [];
-		$("#picture_ul").find(".bt_del_img").each(function(i, item){
-			pictures.push($(item).val());
-		});
-		$("#file_ul").find(".bt_del_file").each(function(i, item){
-			files.push($(item).val());
-		});
-		
-		var param = "title="+encodeURI(title);
-		param += "&title_en="+title_en;
-		param += "&content="+ encodeURI(content);
-		param += "&boardType="+boardType;
-		param += "&pictures="+pictures.join(",");
-		param += "&files="+files.join(",");
-		
-		if(confirm(jQuery.i18n.prop("board.submit_msg"))){
-			$.ajax({
-				url : url,
-				data: param,
-				type: "POST",
-				dataType : "json"
-			}).done(function(json){
-				if(json.result > 0){
-					alert(jQuery.i18n.prop("board.write.submit.complete"));
-					window.location.replace($("input[name='listUrl']").val());
-				}
-			});
-		}
-	}
 	</script>
 </head>
 <body>
@@ -119,8 +41,8 @@
 				<c:param name="id">${curMenu.id }</c:param>
 			</c:import>
 			<div id="contentsPrint">
-				<form action="<c:url value="/board/insertBoard"/>" method="post">
-					<input type="hidden" name="board_type" value="${boardType }"/>
+				<form id="boardWrite" action="<c:url value="/board/insertBoard"/>" method="post">
+					<input type="hidden" name="boardType" value="${boardType }"/>
 					<input type="hidden" name="isLoginUrl" value="<c:url value="${authUrl }"/>"/>
 					<input type="hidden" name="loginUrl" value="<c:url value="/member/login"/>"/>
 					<input type="hidden" name="currentUrl" value="${current }"/>
@@ -176,7 +98,7 @@
 							</dl>
 						</div>
 						<div class="bt_wrap">
-							<a href="#:;" onclick="javascript:insertBoard();" class="bt1 on"><spring:message code="board.submit" text="board.submit"></spring:message></a>
+							<a href="#" class="bt1 on"><spring:message code="board.submit" text="board.submit"></spring:message></a>
 							<a href="#:;" onClick="history.back();" class="bt1"><spring:message code="board.cancel" text="board.cancel"></spring:message></a>
 						</div>
 					</div>
@@ -186,98 +108,10 @@
 	</div>
 	<c:import url="/inc/footer"></c:import>
 </div>
-<script type="text/javascript">
-var oEditors = [];
-
-var sLang = "ko_KR";	// 언어 (ko_KR/ en_US/ ja_JP/ zh_CN/ zh_TW), default = ko_KR
-
-nhn.husky.EZCreator.createInIFrame({
-	oAppRef: oEditors,
-	elPlaceHolder: "ir1",
-	sSkinURI: "/seSkin",	
-	htParams : {
-		bUseToolbar : true,				// 툴바 사용 여부 (true:사용/ false:사용하지 않음)
-		bUseVerticalResizer : true,		// 입력창 크기 조절바 사용 여부 (true:사용/ false:사용하지 않음)
-		bUseModeChanger : true,			// 모드 탭(Editor | HTML | TEXT) 사용 여부 (true:사용/ false:사용하지 않음)
-		//bSkipXssFilter : true,		// client-side xss filter 무시 여부 (true:사용하지 않음 / 그외:사용)
-		//aAdditionalFontList : aAdditionalFontSet,		// 추가 글꼴 목록
-		fOnBeforeUnload : function(){
-			//alert("완료!");
-		},
-		I18N_LOCALE : sLang
-	}, //boolean
-	fOnAppLoad : function(){
-		//예제 코드
-		//oEditors.getById["ir1"].exec("PASTE_HTML", ["로딩이 완료된 후에 본문에 삽입되는 text입니다."]);
-	},
-	fCreator: "createSEditor2"
-});
-
-$(document).ready(function(){
-    $('#imageupload').fileupload({
-    	imageCrop: true,
-        dataType: 'json',
-        done: function (e, data) {
-        	var file = data.result.file;
-        	$("#picture_ul").append(
-       			$("<li>").attr("style", "background-image: url(" + file.url + ");")
-       				.append(
-       						$("<input>").attr("type","button").attr("title","삭제").addClass("bt_del_img")
-       						.attr("onclick", "delButtonClick(this);").val(file.id)
-       				)
-       			);
-
-        },
-        progressall: function (e, data) {
-            var progress = parseInt(data.loaded / data.total * 100, 10);
-            
-            $('#progress_img .progress-bar').css(
-                'width',
-                progress + '%'
-            );
-            if(progress == 100){
-            	$('#progress_img .progress-bar').css('width','0%');
-            }
-        },
- 
-        dropZone: $('#dropzone-img')
-    });
-    $('#fileupload').fileupload({
-    	imageCrop: true,
-        dataType: 'json',
-        done: function (e, data) {
-        	
-        	var file = data.result.file;
-            
-           	$("#file_ul").append(
-           		$("<li>").append(
-           			$("<span>").text(file.name)
-           		).append(
-           			$("<input>").attr("type","button").addClass("bt_del_file").attr("title","삭제")
-           				.attr("onclick", "delFileClick(this);").val(file.id)
-           		)
-           	);
-        },
-        progressall: function (e, data) {
-            var progress = parseInt(data.loaded / data.total * 100, 10);
-            
-            $('#progress_file .progress-bar').css(
-                'width',
-                progress + '%'
-            );
-            if(progress == 100){
-            	$('#progress_file .progress-bar').css('width','0%');
-            }
-        },
- 
-        dropZone: $('#dropzone-file')
-    });
-});
-
-</script>
 <script src="<c:url value="/resources/js/jquery.ui.widget.js"/>"></script>
 <script src="<c:url value="/resources/js/jquery.iframe-transport.js"/>"></script>
 <script src="<c:url value="/resources/js/jquery.fileupload.js"/>"></script>
 <script src="<c:url value="/resources/js/bootstrap.min.js"/>"></script>
+<script src="<c:url value="/resources/js/boardForm.js"/>"></script>
 </body>
 </html>

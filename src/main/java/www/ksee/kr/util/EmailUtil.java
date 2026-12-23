@@ -29,7 +29,7 @@ public class EmailUtil {
 		this.apiKey = apiKey;
 	}
 
-	public void sendGridEmailHtml(EmailVO info) throws SendGridException {
+	public boolean sendGridEmailHtml(EmailVO info) throws SendGridException {
 		SendGrid sendgrid = new SendGrid(this.apiKey);
 		SendGrid.Email email = new SendGrid.Email();
 		email.addTo(info.getToEmail());
@@ -38,10 +38,7 @@ public class EmailUtil {
 		email.setHtml(info.getMessage());
 
 		SendGrid.Response response = sendgrid.send(email);
-		if (response.getCode() != 200) {
-			System.out.print(String.format("An error occured: %s", response.getMessage()));
-			return;
-		}
+		return response.getCode() >= 200 && response.getCode() < 300;
 	}
 	
 	public void sendGridEmail(EmailVO info) throws SendGridException {

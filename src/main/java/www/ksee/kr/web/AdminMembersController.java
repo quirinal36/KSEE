@@ -1,47 +1,28 @@
 package www.ksee.kr.web;
 
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URLEncoder;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.logging.Logger;
 
 import javax.servlet.http.HttpServletResponse;
 
 import org.apache.commons.io.FileUtils;
-import org.apache.http.Header;
-import org.apache.http.client.HttpClient;
-import org.apache.http.impl.client.HttpClientBuilder;
-import org.apache.http.message.BasicHeader;
-import org.apache.poi.hssf.usermodel.HSSFWorkbook;
-import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.Workbook;
-import org.json.JSONArray;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.stereotype.Controller;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
 import org.springframework.util.ResourceUtils;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.client.RestTemplate;
 import org.springframework.web.servlet.ModelAndView;
 
 import com.sendgrid.SendGridException;
@@ -52,8 +33,8 @@ import www.ksee.kr.service.FileInfoService;
 import www.ksee.kr.service.UserService;
 import www.ksee.kr.util.EmailUtil;
 import www.ksee.kr.util.ExcelMaker;
-import www.ksee.kr.util.FileUtil;
 import www.ksee.kr.vo.FileInfo;
+import www.ksee.kr.vo.EmailResult;
 import www.ksee.kr.vo.MemberMail;
 import www.ksee.kr.vo.UserRole;
 import www.ksee.kr.vo.UserVO;
@@ -87,6 +68,7 @@ public class AdminMembersController {
 		List<UserVO> members = userService.search(user);
 		
 		mv.addObject("members", members);
+		mv.addObject("listUrl", "/admin/members/");
 		mv.addObject("paging", user);
 		
 		mv.addObject("title", "회원관리");
@@ -99,7 +81,8 @@ public class AdminMembersController {
 			@PathVariable(value="id", required=true)Integer id) {
 		UserVO user = UserVO.newInstanse(id);
 		user = userService.selectOne(user);
-		
+		if (user == null) return new ModelAndView("redirect:/admin/members/");
+
 		List<UserRole> userRoles = userService.selectRoles();
 		
 		mv.addObject("userRoles", userRoles);
@@ -146,23 +129,18 @@ public class AdminMembersController {
 		eMaker.getWb().close();
 	}
 	
-	@RequestMapping(value="/mail/write")
-	public ModelAndView getMailWriteView(ModelAndView mv,
-			@RequestParam(value="ids", required=false)Optional<Integer[]> ids) {
-		List<UserVO> list = new ArrayList<UserVO>();
-		
-		if(ids.isPresent()) {
-			List<UserVO> users = new ArrayList<UserVO>();
-			for(int id : ids.get()) {
-				UserVO user = UserVO.newInstanse(id);
-				users.add(user);
-			}
-			
-			list = userService.selectByIds(users);
-		}else {
-			list = userService.select();
+	private List<UserVO> selectedMembers(Integer[] ids) {
+		List<UserVO> users = new ArrayList<>();
+		for (Integer id : new LinkedHashSet<>(Arrays.asList(ids))) {
+			if (id != null && id > 0) users.add(UserVO.newInstanse(id));
 		}
-		
+		return users.isEmpty() ? users : userService.selectByIds(users);
+	}
+
+	@RequestMapping(value="/mail/write", method=RequestMethod.GET)
+	public ModelAndView getMailWriteView(ModelAndView mv,
+			@RequestParam(value="ids", required=false) Optional<Integer[]> ids) {
+		List<UserVO> list = ids.isPresent() ? selectedMembers(ids.get()) : userService.select();
 		mv.addObject("sender", Config.ADMIN_EMAIL);
 		mv.addObject("list", list);
 		mv.addObject("title", "메일 작성");
@@ -173,7 +151,6 @@ public class AdminMembersController {
 	@ResponseBody
 	@RequestMapping(value="/mail/write", method = RequestMethod.POST, produces = "application/json; charset=utf8")
 	public String postMailWrite(@RequestParam(value="userId", required=true)Integer[] ids,
-			@RequestParam(value="sender", required=true)String sender,
 			@RequestParam(value="title", required=false)Optional<String> title,
 			@RequestParam(value="content", required=false)Optional<String> content,
 			@RequestParam(value="fileIds", required=false)Optional<String> fileIds) throws IOException {
@@ -181,17 +158,18 @@ public class AdminMembersController {
 		
 		MemberMail mailVO = new MemberMail();
 		
-		List<UserVO> users = new ArrayList<UserVO>();
-		List<UserVO> list = new ArrayList<UserVO>();
-		for(int id : ids) {
-			UserVO user = UserVO.newInstanse(id);
-			users.add(user);
+		List<UserVO> list = selectedMembers(ids);
+		if (list.isEmpty()) {
+			return json.put("result", new JSONObject().put("code", 0).put("message", "수신자가 없습니다.")).toString();
 		}
-		list = userService.selectByIds(users);
 		String[] receivers = new String[list.size()-1];
 		for(int i=0; i<list.size(); i++) {
 			UserVO user = list.get(i);
-			String receiver = new StringBuilder().append(user.getEmail().trim()).append("@").append(user.getDomain().trim()).toString();
+			if (user.getEmail() == null || user.getEmail().trim().isEmpty()
+					|| user.getDomain() == null || user.getDomain().trim().isEmpty()) {
+				return json.put("result", new JSONObject().put("code", 0).put("message", "수신자의 이메일 주소를 확인해 주세요.")).toString();
+			}
+			String receiver = user.getEmail().trim() + "@" + user.getDomain().trim();
 			if(i == 0) {
 				mailVO.setReceiver(receiver);
 				continue;
@@ -234,84 +212,60 @@ public class AdminMembersController {
 			}
 		}
 		
-		mailVO.setSender(sender);
-		
-		File file = ResourceUtils.getFile("classpath:sendgrid.env");
-		String apiKey = FileUtils.readFileToString(file, Config.ENCODING);
-		
-		EmailUtil emailUtil = new EmailUtil(apiKey);
+		mailVO.setSender(Config.ADMIN_EMAIL);
+		JSONObject status;
 		try {
-			json.put("result", emailUtil.sendGridMultiEmail(mailVO));
-		} catch (SendGridException e) {
-			e.printStackTrace();
+			status = deliver(mailVO);
+		} catch (IOException | SendGridException e) {
+			status = new JSONObject().put("code", 0).put("message", "메일 발송 결과를 확인하지 못했습니다.");
 		}
-		
+		json.put("result", status);
+
+		// Keep a receipt per request without duplicating the address list or message body.
+		EmailResult receipt = new EmailResult();
+		receipt.setTitle(mailVO.getTitle());
+		receipt.setReceiver(list.size() + "명");
+		receipt.setResponse(status.optInt("code"));
+		try {
+			if (emailService.insert(receipt) != 1) json.put("historyFailed", true);
+		} catch (org.springframework.dao.DataAccessException e) {
+			logger.warning("Mail history could not be recorded");
+			json.put("historyFailed", true);
+		}
 		return json.toString();
 	}
+
+	JSONObject deliver(MemberMail mail) throws IOException, SendGridException {
+		File file = ResourceUtils.getFile("classpath:sendgrid.env");
+		String apiKey = FileUtils.readFileToString(file, Config.ENCODING);
+		return new JSONObject(new EmailUtil(apiKey).sendGridMultiEmail(mail));
+	}
+
 	@RequestMapping(value="/mail/sent/list")
-	public ModelAndView getSentList(ModelAndView mv) {
-		/*
-		try {
-			JSONArray sentList = getSentList();
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
-		*/
-		mv.addObject("title", "보낸메일함");
+	public ModelAndView getSentList(ModelAndView mv, EmailResult paging) {
+		paging.setPageSize(10);
+		paging.setTotalCount(emailService.count(paging));
+		mv.addObject("paging", paging);
+		mv.addObject("list", emailService.select(paging));
+		mv.addObject("title", "보낸 메일함");
 		mv.addObject("menu", 0);
 		mv.setViewName("/admin/members/sentList");
 		return mv;
 	}
-	/*
-	public JSONArray getSentList() throws IOException {
-		File file = ResourceUtils.getFile("classpath:sendgrid.env");
-		String apiKey = FileUtils.readFileToString(file, Config.ENCODING);
-		
-		StringBuilder url = new StringBuilder()
-				.append("https://api.sendgrid.com/v3/geo/stats");
-		
-		Header jsonHeader = new BasicHeader(HttpHeaders.CONTENT_TYPE, "application/json");
-		Header authHeader = new BasicHeader(HttpHeaders.AUTHORIZATION, apiKey);
-		List<Header> headers = new ArrayList<>();
-		headers.add(jsonHeader);
-		headers.add(authHeader);
-		
-		HttpClient httpClient = HttpClientBuilder.create()					
-				.setMaxConnTotal(100) // connection pool 적용
-				.setMaxConnPerRoute(5) // connection pool 적용
-				.setDefaultHeaders(headers)
-				.build();
 
-		HttpComponentsClientHttpRequestFactory factory = new HttpComponentsClientHttpRequestFactory(); 
-		factory.setReadTimeout(5000); // 읽기시간초과, ms 
-		factory.setConnectTimeout(3000); // 연결시간초과, ms 
-		factory.setHttpClient(httpClient); // 동기실행에 사용될 HttpClient 세팅
-
-		LocalDate startDate = LocalDate.of(2019, 12, 1);
-		LocalDate endDate = LocalDate.now();
-		
-		logger.info(startDate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd")));
-		
-		MultiValueMap<String, String> map = new LinkedMultiValueMap<String, String>();
-		map.add("start_date", startDate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd")));
-		map.add("end_date", endDate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd")));
-		
-		RestTemplate restTemplate = new RestTemplate(factory);
-		String response = restTemplate.postForObject(url.toString(), map, String.class);
-		
-		JSONArray result = new JSONArray(response);
-		return result;
-	}
-	*/
 	@RequestMapping(value="/mail/sent/detail/{id}")
-	public ModelAndView getSentDetail(ModelAndView mv,
-			@PathVariable(value="id", required = true)Integer id) {
-		mv.addObject("title", "보낸메일");
+	public ModelAndView getSentDetail(ModelAndView mv, @PathVariable("id") Integer id) {
+		EmailResult input = new EmailResult();
+		input.setId(id);
+		EmailResult sent = emailService.selectOne(input);
+		if (sent == null) return new ModelAndView("redirect:/admin/members/mail/sent/list");
+		mv.addObject("sent", sent);
+		mv.addObject("title", "메일 발송 기록");
 		mv.addObject("menu", 0);
 		mv.setViewName("/admin/members/sentDetail");
 		return mv;
 	}
-	
+
 	@ResponseBody
 	@RequestMapping(value="/delete/{id}", method = RequestMethod.POST, produces = "application/json; charset=utf8")
 	public String deleteUser(Locale locale, @PathVariable(value="id")Integer id ) {
@@ -321,7 +275,7 @@ public class AdminMembersController {
 		
 		JSONObject json = new JSONObject();
 		if(user != null) {
-			json.put("user", user.toJsonString());
+			json.put("username", user.getUsername());
 			json.put("result", userService.delete(user));			
 		}
 		return json.toString();

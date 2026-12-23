@@ -10,113 +10,77 @@
 <script type="text/javascript" src="<c:url value="/resources/js/list.js"/>"></script>
 	
 <script type="text/javascript">
-var setCookie = function(name, value){
-	var date = new Date();
-	date.setTime(date.getTime() + 60*60*1000);// 1시간
-	document.cookie = name + '=' + value + ';expired=' + date.toUTCString() + "; path=/";
+var receiverKey = "ksee.admin.selectedRecipients";
+var selected = new Set();
+function storeRecipients() {
+	try {
+		sessionStorage.setItem(receiverKey, JSON.stringify({ids: Array.from(selected), expires: Date.now() + 3600000}));
+	} catch (ignored) { /* Selection still works on the current page. */ }
 }
-var getCookie = function(name){
-	var value = document.cookie.match('(^|;) ?'+name+'=([^;]*)(;|$)');
-	return value? value[2] : null;
-}
-var deleteCookie = function(name){
-	var date = new Date();
-	document.cookie = name + "= " + "; expires=" + date.toUTCString() + "; path=/";
-}
-$(document).ready(function(){
-	var delim = ",";
-	var cookieName = "receivers";
-	if(getCookie(cookieName) != null){
-		var receivers = getCookie(cookieName).split(delim);
-		$(".chk1").each(function(){
-			for(var i in receivers){
-				if(receivers[i] == $(this).val()){
-					$(this).prop("checked", true);
-				}
-			}
-		});
+$(function(){
+	try {
+		var saved = JSON.parse(sessionStorage.getItem(receiverKey));
+		if (saved && saved.expires > Date.now()) selected = new Set(saved.ids);
+	} catch (ignored) { /* Start with an empty selection. */ }
+	var all = $("#chk0");
+	var rows = $(".chk1").not(all);
+	function refresh() {
+		rows.each(function(){ this.checked = selected.has(this.value); });
+		var count = rows.filter(":checked").length;
+		all.prop("checked", count > 0 && count === rows.length);
+		all.prop("indeterminate", count > 0 && count < rows.length);
+		$("#recipientCount").text(selected.size);
 	}
-	
-	$(".chk1").change(function(){
-		var isChecked = $(this).is(":checked");
-		var receiversCookie = getCookie(cookieName);
-		
-		if(isChecked){
-			if(receiversCookie != null){
-				//console.log(recieversCookie);
-				var insertValue = receiversCookie + delim + $(this).val();
-				setCookie(cookieName, insertValue);
-			}else{
-				setCookie(cookieName, $(this).val());
-			}
-		}else{
-			var ids = receiversCookie.split(delim);
-			var insertValue="";
-			for(var i in ids){
-				if($(this).val() == ids[i]){
-					continue;
-				}
-				if(i > 0){
-					insertValue += delim;
-				}
-				insertValue += ids[i];
-			}
-			setCookie(cookieName, insertValue);
-		}
+	function toggle(row, checked) {
+		if (checked) selected.add(row.value);
+		else selected.delete(row.value);
+	}
+	rows.on("change", function(){
+		toggle(this, this.checked);
+		storeRecipients();
+		refresh();
 	});
-	$("#chk0").change(function(){
-		var isChecked = $(this).is(":checked");
-		
-		$(".chk1").each(function(){
-			$(this).prop("checked", isChecked);
-			if(isChecked){
-				var receiversCookie = getCookie(cookieName);
-				if(receiversCookie != null){
-					//console.log(recieversCookie);
-					var insertValue = receiversCookie + delim + $(this).val();
-					setCookie(cookieName, insertValue);
-				}else{
-					setCookie(cookieName, $(this).val());
-				}
-			}
-		});
+	all.on("change", function(){
+		var checked = this.checked;
+		rows.each(function(){ toggle(this, checked); });
+		storeRecipients();
+		refresh();
 	});
+	$("#clearRecipients").on("click", function(){
+		selected.clear();
+		storeRecipients();
+		refresh();
+	});
+	refresh();
 });
 
 function downloadExcel(){
 	window.location.replace("/admin/members/download/excel");
 }
 function sendMail(){
-	var cookieName = "receivers";
-	var param = getCookie(cookieName);
-	if(param.charAt(0) == ','){
-		param = param.substring(1, param.length);
-	}	
-	if(confirm("메일 작성화면으로 이동 하시겠습니까?")){
-		deleteCookie(cookieName);
-		window.location.replace("/admin/members/mail/write?ids=" + param);
+	if (!selected.size) return alert("메일을 받을 회원을 선택해 주세요.");
+	if (confirm("선택한 " + selected.size + "명에게 보낼 메일을 작성하시겠습니까?")) {
+		var ids = Array.from(selected).join(",");
+		selected.clear();
+		storeRecipients();
+		window.location.assign("/admin/members/mail/write?ids=" + ids);
 	}
 }
 function sendMailAll(){
-	window.location.replace("/admin/members/mail/write");
+	window.location.assign("/admin/members/mail/write");
 }
 function deleteUser(url){
-	console.log("url: " + url);
-	if (confirm("이 회원을 삭제하시겠습니까?")){
-		$.ajax({
-			type:"post",
-			url: url,
-			dataType: 'json'
-		}).done((result) => {
-			var usr = JSON.parse(result.user)
-			console.log(usr);
-			if (result.result == 1 && confirm(usr.username + "회원을 삭제했습니다.")) {
-				window.location.reload();
-			}			
-		}).fail((err) => {
-			console.log(err);
-		});
-	}
+	if (!confirm("이 회원을 삭제하시겠습니까?")) return;
+	$.post(url, null, null, "json").done(function(result){
+		if (result.result === 1) {
+			selected.delete(url.split("/").pop());
+			storeRecipients();
+			alert("회원을 삭제했습니다.");
+			window.location.reload();
+		} else {
+			alert("회원을 삭제하지 못했습니다.");
+		}
+	}).fail(function(){ alert("회원을 삭제하지 못했습니다."); });
 }
 </script>
 </head>
@@ -132,14 +96,15 @@ function deleteUser(url){
 					<div class="admin_title">${title }</div>
 					<div class="admin_search">
 						<form action="<c:url value="${listUrl }"/>">
-							<input type="text" name="query" placeholder="검색어를 입력하세요." value="${paging.query }"/>
-							<input type="hidden" name="pageNo" value="${paging.pageNo }"/>
+							<input type="text" name="query" placeholder="검색어를 입력하세요." value="<c:out value="${paging.query}"/>"/>
+
+							<input type="hidden" name="sortBy" value="<c:out value="${paging.sortBy}"/>"/>
 							<input type="button" value="검색" onclick="search(this.form);">
 						</form>
 					</div>
 					<div class="search_result_message">
 						<c:if test="${not empty paging.query }">
-							<p><span>“${paging.query }”</span></p>
+							<p><span>“<c:out value="${paging.query}"/>”</span></p>
 						</c:if>
 					</div>
 					<table class="tbl1 td_center">
@@ -197,12 +162,13 @@ function deleteUser(url){
 							</c:otherwise>
 						</c:choose>
 						<a href="javascript:pageGo(${paging.nextPageNo})" class="bt next">다음 페이지로 가기</a>
-						<a href="javascript:pageGo(${paging.endPageNo})" class="bt last">마지막 페이지로 가기</a>
+						<a href="javascript:pageGo(${paging.finalPageNo})" class="bt last">마지막 페이지로 가기</a>
 					</div>
 					<div class="bt_wrap">
-						<a href="javascript:sendMail();" class="bt1">선택회원 이메일 발송</a>
-						<a href="javascript:sendMailAll();" class="bt1">전체회원 이메일 발송</a>
-						<a href="javascript:downloadExcel();" class="bt1">전체회원 엑셀파일로 저장</a>
+						<a href="javascript:sendMail();" class="bt1">선택회원 이메일 발송 (<span id="recipientCount">0</span>)</a>
+						<button type="button" id="clearRecipients" class="bt1">선택 해제</button>
+						<a href="javascript:sendMailAll();" class="bt1">일괄 이메일 발송 (기업회원 제외)</a>
+						<a href="javascript:downloadExcel();" class="bt1">엑셀 저장 (기업회원 제외)</a>
 					</div>
 				</div>
 			</div>

@@ -13,8 +13,8 @@
 <script type="text/javascript">
 function changeUserRole(){
 	if(confirm("회원정보를 수정하시겠습니까?")){
-		var url = $("form").attr("action");
-		var data = $("form").serialize();
+		var url = $("#roleForm").attr("action");
+		var data = $("#roleForm").serialize();
 		
 		$.ajax({
 			url : url,
@@ -52,7 +52,7 @@ function changeUserRole(){
 							<tr>
 								<th>회원구분</th>
 								<td>
-									<form action="<c:url value="/admin/members/edit"/>" method="POST">
+									<form id="roleForm" action="<c:url value="/admin/members/edit"/>" method="POST">
 										<select name="user_role" class="select1">
 											<c:forEach items="${userRoles }" var="item">
 												<option value="${item.id }"

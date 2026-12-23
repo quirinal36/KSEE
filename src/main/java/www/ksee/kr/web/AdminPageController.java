@@ -110,6 +110,10 @@ public class AdminPageController extends KseeController {
 
 		// 표시 방식에 따라 불필요한 필드 정리 (정합성 유지)
 		if ("FILE".equalsIgnoreCase(input.getViewType())) {
+			if (input.getFileId() == null || input.getFileId() <= 0
+					|| !("IMAGE".equals(input.getFileType()) || "PDF".equals(input.getFileType()))) {
+				return json.put("result", -1).put("msg", "이미지 또는 PDF 파일을 선택하세요.").toString();
+			}
 			input.setViewType("FILE");
 			input.setContent(null);
 		} else {
