@@ -132,6 +132,10 @@ public class ApplyController extends KseeController{
 		apply.setUsername(apply.getUsername().trim());
 		apply.setTelephone(apply.getTelephone().trim());
 		apply.setSympId(old.getSympId());
+		if (apply.getFileId() != 0 && apply.getFileId() != old.getFileId()
+				&& !ApplyAccess.hasUploaded(request, apply.getFileId())) {
+			return json.put("result", 0).put("msg", "첨부파일을 다시 올려 주세요.").toString();
+		}
 		int result;
 		try {
 			result = applyService.update(apply);

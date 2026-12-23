@@ -2,6 +2,7 @@ package www.ksee.kr.web;
 
 import static org.junit.Assert.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.io.ByteArrayInputStream;
@@ -30,10 +31,12 @@ import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -41,8 +44,10 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 import www.ksee.kr.AppConfig;
 import www.ksee.kr.dao.ApplyDAO;
+import www.ksee.kr.dao.FileInfoDAO;
 import www.ksee.kr.dao.SymposiumDAO;
 import www.ksee.kr.service.ApplyService;
+import www.ksee.kr.service.FileInfoService;
 import www.ksee.kr.service.SymposiumService;
 import www.ksee.kr.vo.ApplyVO;
 import www.ksee.kr.vo.Menus;
@@ -76,7 +81,10 @@ public class RegistrationTest {
 				+ " national INT, username VARCHAR(80), classification VARCHAR(80), level VARCHAR(80),"
 				+ " telephone VARCHAR(40), email VARCHAR(80), domain VARCHAR(80), fileId INT, nationalCustom VARCHAR(80),"
 				+ " status INT DEFAULT 1)");
-		db.execute("CREATE TABLE FileInfo (id INT PRIMARY KEY, name VARCHAR(100))");
+		db.execute("CREATE TABLE FileInfo (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100), boardId INT, uploader INT,"
+				+ " newFilename VARCHAR(100), url VARCHAR(100), size INT, contentType VARCHAR(100))");
+		db.execute("CREATE TABLE Board (id INT PRIMARY KEY)");
+		db.execute("CREATE TABLE page_content (page_key VARCHAR(40), view_type VARCHAR(10), file_id INT, file_type VARCHAR(10))");
 		config = new AppConfig() {
 			@Override public DataSource getDataSource() { return source; }
 		};
@@ -84,7 +92,8 @@ public class RegistrationTest {
 		context.getBeanFactory().registerSingleton("registrationClock", clock);
 		context.getBeanFactory().registerSingleton("transactionManager", config.transactionManager());
 		context.getBeanFactory().registerSingleton("sqlSession", config.sqlSession(config.sqlSessionFactory(context)));
-		context.register(Transactions.class, SymposiumDAO.class, ApplyDAO.class, SymposiumService.class, ApplyService.class);
+		context.register(Transactions.class, SymposiumDAO.class, ApplyDAO.class, SymposiumService.class, ApplyService.class,
+				FileInfoDAO.class, FileInfoService.class);
 		context.refresh();
 		events = context.getBean(SymposiumService.class);
 		applications = context.getBean(ApplyService.class);
@@ -97,12 +106,14 @@ public class RegistrationTest {
 			@Override protected Menus getCurMenus(String path) { return null; }
 		};
 		AdminDomesticController admin = new AdminDomesticController();
-		for (KseeController controller : Arrays.asList(registration, lookup, admin)) {
+		FileController files = new FileController();
+		files.fileInfoService = context.getBean(FileInfoService.class);
+		for (KseeController controller : Arrays.asList(registration, lookup, admin, files)) {
 			controller.sympService = events;
 			controller.applyService = applications;
 			controller.messageSource = config.messageSource();
 		}
-		mvc = MockMvcBuilders.standaloneSetup(registration, lookup, admin)
+		mvc = MockMvcBuilders.standaloneSetup(registration, lookup, admin, files)
 				.setViewResolvers(config.viewResolver()).build();
 		event = new Symposium();
 		event.setTitle("Winter's symposium");
@@ -153,10 +164,14 @@ public class RegistrationTest {
 	}
 
 	private JSONObject submit() throws Exception {
+		return submit(session, "Test", 2, "");
+	}
+
+	private JSONObject submit(MockHttpSession session, String name, int speaker, Object file) throws Exception {
 		MvcResult response = mvc.perform(post("/symposium/apply").session(session).locale(Locale.KOREA)
 				.param("applyCsrf", (String) session.getAttribute("applyCsrf"))
-				.param("sympId", String.valueOf(event.getId())).param("username", "Test")
-				.param("telephone", "01000000000").param("memberType", "2").param("isSpeaker", "2")
+				.param("sympId", String.valueOf(event.getId())).param("username", name).param("files", String.valueOf(file))
+				.param("telephone", "01000000000").param("memberType", "2").param("isSpeaker", String.valueOf(speaker))
 				.param("national", "1").param("classification", "Lab").param("level", "Student")
 				.param("email", "test").param("domain", "example.org")).andReturn();
 		assertEquals(200, response.getResponse().getStatus());
@@ -299,5 +314,79 @@ public class RegistrationTest {
 		} finally {
 			pool.shutdownNow();
 		}
+	}
+
+	private MockHttpSession visitor() throws Exception {
+		MockHttpSession visitor = new MockHttpSession();
+		mvc.perform(get("/symposium/apply/" + event.getId()).session(visitor));
+		return visitor;
+	}
+
+	private int upload(MockHttpSession visitor) throws Exception {
+		MockMultipartFile file = new MockMultipartFile("files[]", "abstract.docx", "text/plain", new byte[]{1, 2, 3});
+		return new JSONObject(mvc.perform(multipart("/upload/file").file(file).session(visitor))
+				.andReturn().getResponse().getContentAsString()).getJSONObject("file").getInt("id");
+	}
+
+	private int download(MockHttpSession visitor, int file) throws Exception {
+		return mvc.perform(get("/upload/get/" + file).session(visitor)).andReturn().getResponse().getStatus();
+	}
+
+	private JSONObject edit(MockHttpSession visitor, int file) throws Exception {
+		return new JSONObject(mvc.perform(post("/symposium/apply/edit").session(visitor)
+				.param("applyCsrf", (String) visitor.getAttribute("applyCsrf"))
+				.param("id", String.valueOf(visitor.getAttribute("verifiedApplyId"))).param("isSpeaker", "1")
+				.param("username", "Editor").param("telephone", "01000000000").param("fileId", String.valueOf(file)))
+				.andReturn().getResponse().getContentAsString());
+	}
+
+	@Test
+	public void abstractsAreOnlyAvailableToTheirApplicantAndAdministrators() throws Exception {
+		String workingDirectory = System.getProperty("user.dir");
+		TemporaryFolder temporary = new TemporaryFolder();
+		temporary.create();
+		System.setProperty("user.dir", temporary.getRoot().getAbsolutePath());
+		try {
+			MockHttpSession owner = visitor(), other = visitor();
+			int mine = upload(owner), theirs = upload(other);
+			assertEquals(1, submit(owner, "Owner", 1, mine).getInt("result"));
+			assertEquals(200, download(owner, mine));
+			assertEquals(403, download(other, mine));
+			assertEquals(403, download(new MockHttpSession(), mine));
+			assertEquals(200, mvc.perform(get("/upload/get/" + mine).with(request -> {
+				request.addUserRole("ADMIN");
+				return request;
+			})).andReturn().getResponse().getStatus());
+
+			// Another application must not become a way to read the file.
+			assertEquals(0, submit(other, "Other", 1, mine).getInt("result"));
+			assertEquals(1, submit(other, "Other", 1, theirs).getInt("result"));
+			assertEquals(0, edit(other, mine).getInt("result"));
+			assertEquals(403, download(other, mine));
+			assertEquals(1, edit(other, theirs).getInt("result"));
+			int replacement = upload(other);
+			assertEquals(1, edit(other, replacement).getInt("result"));
+			assertEquals(200, download(other, replacement));
+
+			owner.setAttribute("verifiedApplyUntil", 0L);
+			assertEquals(403, download(owner, mine));
+			db.update("DELETE FROM Apply");
+			assertEquals(403, download(other, replacement));
+		} finally {
+			System.setProperty("user.dir", workingDirectory);
+			temporary.delete();
+		}
+	}
+
+	@Test
+	public void postAttachmentsAndPagePdfsStayPublic() throws Exception {
+		db.execute("INSERT INTO Board VALUES (5)");
+		db.execute("INSERT INTO FileInfo(id, name, boardId) VALUES (1,'post',5),(2,'deleted post',6),(3,'pdf',NULL),(4,'photo id',NULL)");
+		db.execute("INSERT INTO page_content VALUES ('term','FILE',3,'PDF'),('greet','FILE',4,'IMAGE')");
+		// Allowed requests reach the disk, where these files do not exist.
+		assertEquals(404, download(new MockHttpSession(), 1));
+		assertEquals(403, download(new MockHttpSession(), 2));
+		assertEquals(404, download(new MockHttpSession(), 3));
+		assertEquals(403, download(new MockHttpSession(), 4));
 	}
 }

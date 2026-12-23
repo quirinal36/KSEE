@@ -169,7 +169,7 @@ public class SymposiumController extends KseeController{
 		if (apply.getIsSpeaker() == 1) {
 			try {
 				int fileId = Integer.parseInt(files.orElse(""));
-				if (fileId <= 0) return failure("symposium.submit_form", locale);
+				if (fileId <= 0 || !ApplyAccess.hasUploaded(request, fileId)) return failure("symposium.submit_form", locale);
 				apply.setFileId(fileId);
 			} catch (NumberFormatException ex) {
 				return failure("symposium.submit_form", locale);

@@ -15,6 +15,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import org.imgscalr.Scalr;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,8 +23,10 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.multipart.MultipartHttpServletRequest;
+import org.springframework.web.server.ResponseStatusException;
 
 import www.ksee.kr.util.FileUtil;
+import www.ksee.kr.vo.ApplyVO;
 import www.ksee.kr.vo.FileInfo;
 import www.ksee.kr.vo.PhotoInfo;
 import www.ksee.kr.vo.UserVO;
@@ -67,6 +70,7 @@ public class FileController extends KseeController {
                 int result = fileInfoService.insert(fileInfo);
                 fileInfo.setUrl(getWebappDir(request) + "/upload/get/" + fileInfo.getId());
                 fileInfoService.update(fileInfo);
+                ApplyAccess.uploaded(request, fileInfo.getId());
                 map.put("url", fileInfo.getUrl());
                 map.put("result", result);
                 map.put("type", "file");
@@ -218,7 +222,7 @@ public class FileController extends KseeController {
 	}
 
 	@RequestMapping(value = "/upload/get/{value}", method = RequestMethod.GET)
-	public void get(HttpServletResponse response, @PathVariable("value") int value) throws IOException {
+	public void get(HttpServletRequest request, HttpServletResponse response, @PathVariable("value") int value) throws IOException {
 		FileInfo info = new FileInfo();
 		info.setId(value);
 		info = fileInfoService.selectOne(info);
@@ -226,8 +230,20 @@ public class FileController extends KseeController {
 			response.setStatus(HttpServletResponse.SC_NOT_FOUND);
 			return;
 		}
+		if (!canDownload(request, value)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 		String encoded = URLEncoder.encode(info.getName(), "UTF-8").replace("+", "%20");
 		response.setHeader("Content-Disposition", "attachment; filename=\"" + encoded + "\"; filename*=UTF-8''" + encoded);
 		sendFile(response, info.getNewFilename(), info.getContentType());
+	}
+
+	/** Only files on a post or page are public. Applicants can get their own after looking up the application. */
+	private boolean canDownload(HttpServletRequest request, int fileId) {
+		if (request.isUserInRole("ADMIN") || fileInfoService.isPublic(fileId)) return true;
+		Integer applyId = ApplyAccess.verifiedId(request);
+		if (applyId == null) return false;
+		ApplyVO apply = new ApplyVO();
+		apply.setId(applyId);
+		apply = applyService.selectOne(apply);
+		return apply != null && apply.getFileId() == fileId;
 	}
 }

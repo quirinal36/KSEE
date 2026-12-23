@@ -97,6 +97,15 @@
 		</where>
 	</delete>
 	
+	<!-- For page_content images, file_id refers to PhotoInfo. -->
+	<select id="is_public" parameterType="int" resultType="int">
+		SELECT COUNT(*) FROM FileInfo f
+		WHERE f.id = #{id}
+		AND (EXISTS (SELECT 1 FROM Board b WHERE b.id = f.boardId)
+			OR EXISTS (SELECT 1 FROM page_content p
+				WHERE p.file_id = f.id AND p.view_type = 'FILE' AND p.file_type = 'PDF'))
+	</select>
+
 	<select id="select_apply" parameterType="apply" resultType="fileinfo">
 		SELECT * FROM FileInfo
 		<where>

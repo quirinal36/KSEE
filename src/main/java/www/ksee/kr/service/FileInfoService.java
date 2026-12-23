@@ -55,6 +55,9 @@ public class FileInfoService implements DataService<FileInfo>{
 		// TODO Auto-generated method stub
 		return 0;
 	}
+	public boolean isPublic(int id) {
+		return dao.isPublic(id);
+	}
 	public List<FileInfo> selectApplications(ApplyVO apply){
 		return dao.selectApplications(apply);
 	}

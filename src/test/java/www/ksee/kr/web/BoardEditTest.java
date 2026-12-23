@@ -74,6 +74,7 @@ public class BoardEditTest {
 				+ " newFilename VARCHAR(100), thumbnailFilename VARCHAR(100), name VARCHAR(100), url VARCHAR(100),"
 				+ " thumbnailUrl VARCHAR(100), size INT, thumbnailSize INT, contentType VARCHAR(100))");
 		db.execute("CREATE TABLE FileInfo (id INT AUTO_INCREMENT PRIMARY KEY, boardId INT, uploader INT, newFilename VARCHAR(100))");
+		db.execute("CREATE TABLE page_content (page_key VARCHAR(40), view_type VARCHAR(10), file_id INT, file_type VARCHAR(10))");
 		db.execute("INSERT INTO Board VALUES (274, 7, 'Notice', '', 'Body', 42), (275, 8, 'Other', '', 'Body', 0)");
 		db.execute("INSERT INTO PhotoInfo (id,boardId,uploader,newFilename,thumbnailFilename) VALUES"
 				+ " (753,274,7,NULL,NULL), (754,274,7,'original.png','thumbnail.png'),"
@@ -271,6 +272,9 @@ public class BoardEditTest {
 				.andReturn().getResponse().getContentAsString();
 		String url = new JSONObject(response).getString("url");
 		assertEquals(url, db.queryForObject("SELECT url FROM FileInfo WHERE name=?", String.class, input.getOriginalFilename()));
+		assertEquals(403, mvc.perform(get(url)).andReturn().getResponse().getStatus());
+		int id = new JSONObject(response).getJSONObject("file").getInt("id");
+		assertEquals(1, submit(edit("274").param("files", String.valueOf(id))));
 		MockHttpServletResponse file = mvc.perform(get(url)).andReturn().getResponse();
 		assertTrue(file.getHeader("Content-Disposition").contains("%20"));
 		assertArrayEquals(input.getBytes(), file.getContentAsByteArray());

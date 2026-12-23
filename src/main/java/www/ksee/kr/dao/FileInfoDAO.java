@@ -56,6 +56,9 @@ public class FileInfoDAO implements DataAccess<FileInfo>{
 		// TODO Auto-generated method stub
 		return 0;
 	}
+	public boolean isPublic(int id) {
+		return sqlSession.<Integer>selectOne(namespace + ".is_public", id) > 0;
+	}
 	public List<FileInfo> selectApplications(ApplyVO apply){
 		return sqlSession.selectList(namespace +".select_apply", apply);
 	}
