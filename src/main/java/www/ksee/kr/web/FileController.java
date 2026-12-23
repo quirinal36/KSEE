@@ -15,7 +15,6 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import org.imgscalr.Scalr;
-import org.json.JSONObject;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -218,42 +217,6 @@ public class FileController extends KseeController {
 		Files.copy(file.toPath(), response.getOutputStream());
 	}
 
-	/**
-	 * 
-	 * @param id
-	 * @return
-	 */
-	@ResponseBody
-	@RequestMapping(value="/delete/{which}/{id}", method = RequestMethod.POST)
-	public String deleteFile(@PathVariable(value="id", required=true) Integer id,
-			@PathVariable(value="which", required = true)String which) {
-		JSONObject json = new JSONObject();
-		String srcPath = new FileUtil().makeUserPath();
-		
-		if(which.equalsIgnoreCase("img")) {
-			PhotoInfo photoInfo = new PhotoInfo();
-			photoInfo.setId(id);
-			photoInfo = photoInfoService.selectOne(photoInfo);
-			
-			int result = photoInfoService.delete(photoInfo);
-			File targetFile = new File(srcPath + File.separator + photoInfo.getNewFilename());
-			if(targetFile.exists()) {
-				targetFile.delete();
-			}
-		}else if(which.equalsIgnoreCase("file")){
-			FileInfo fileInfo = new FileInfo();
-			fileInfo.setId(id);
-			fileInfo = fileInfoService.selectOne(fileInfo);
-			
-			int result = fileInfoService.delete(fileInfo);
-			File targetFile = new File(srcPath + File.separator + fileInfo.getNewFilename());
-			if(targetFile.exists()) {
-				targetFile.delete();
-			}
-		}
-		return json.toString();
-	}
-	
 	@RequestMapping(value = "/upload/get/{value}", method = RequestMethod.GET)
 	public void get(HttpServletResponse response, @PathVariable("value") int value) throws IOException {
 		FileInfo info = new FileInfo();

@@ -275,4 +275,14 @@ public class BoardEditTest {
 		assertTrue(file.getHeader("Content-Disposition").contains("%20"));
 		assertArrayEquals(input.getBytes(), file.getContentAsByteArray());
 	}
+
+	@Test
+	public void uploadsCannotBeDeletedByIdAlone() throws Exception {
+		for (String path : Arrays.asList("/delete/img/754", "/delete/file/754", "/delete/IMG/754")) {
+			assertEquals(404, mvc.perform(post(path)).andReturn().getResponse().getStatus());
+		}
+		assertEquals(Arrays.asList(753, 754, 755), photos());
+		assertEquals(1, (int) db.queryForObject("SELECT COUNT(*) FROM FileInfo WHERE id=754", Integer.class));
+		assertTrue(original.exists());
+	}
 }
