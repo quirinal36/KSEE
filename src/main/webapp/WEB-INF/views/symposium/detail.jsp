@@ -53,9 +53,9 @@
 									sizes="(max-width: 800px) calc(100vw - 40px), (max-width: 1244px) 90vw, 1120px"
 									alt="<spring:message code='symposium.winter2027.poster'/>">
 							</a>
-							<a href="${posterDir}/time_table-2240.webp" target="_blank" rel="noopener">
-								<img src="${posterDir}/time_table-1120.webp" width="1120" height="1584" loading="lazy" decoding="async"
-									srcset="${posterDir}/time_table-1120.webp 1120w, ${posterDir}/time_table-2240.webp 2240w"
+							<a href="${posterDir}/time_table-2240.webp?v=20261223" target="_blank" rel="noopener">
+								<img src="${posterDir}/time_table-1120.webp?v=20261223" width="1120" height="1584" loading="lazy" decoding="async"
+									srcset="${posterDir}/time_table-1120.webp?v=20261223 1120w, ${posterDir}/time_table-2240.webp?v=20261223 2240w"
 									sizes="(max-width: 800px) calc(100vw - 40px), (max-width: 1244px) 90vw, 1120px"
 									alt="<spring:message code='symposium.winter2027.program'/>">
 							</a>
